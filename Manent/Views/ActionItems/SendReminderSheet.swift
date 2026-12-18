@@ -94,7 +94,7 @@ struct SendReminderSheet: View {
                         .scrollContentBackground(.hidden)
                         .padding(12)
                         .background(Color(uiColor: .secondarySystemGroupedBackground),
-                                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                    in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
                         .accessibilityLabel("Reminder message")
                     Text("You can edit the message. It opens in \(channel.title == "Email" ? "Mail" : channel.title), ready to send; Manent never sends anything on its own.")
                         .font(.footnote)

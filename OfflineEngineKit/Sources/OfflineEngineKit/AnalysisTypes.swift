@@ -4,6 +4,8 @@ enum OfflineAnalysisContract {
     static let promptVersion = "meeting-analysis-v15"
 }
 
+/// One stretch of transcript: what was said, when (seconds from the start of the recording) and by which speaker
+/// label, if known. `id` is stable and is what evidence refers to.
 public struct AnalysisTurn: Codable, Sendable, Identifiable, Equatable {
     public let id: String
     public let text: String
@@ -15,12 +17,14 @@ public struct AnalysisTurn: Codable, Sendable, Identifiable, Equatable {
     }
 }
 
+/// A quote from one transcript turn that supports a point.
 public struct SourceEvidence: Codable, Sendable {
     public let turnID: String
     public let quote: String
     public init(turnID: String, quote: String) { self.turnID = turnID; self.quote = quote }
 }
 
+/// A task the minutes model proposed, with the transcript evidence for it.
 public struct SuggestedTask: Codable, Sendable {
     public let title: String
     public let category: String
@@ -30,12 +34,15 @@ public struct SuggestedTask: Codable, Sendable {
     public let evidence: [SourceEvidence]
 }
 
+/// A statement for the minutes together with the transcript quotes that support it.
 public struct SupportedPoint: Codable, Sendable {
     public let text: String
     public let evidence: [SourceEvidence]
     public init(text: String, evidence: [SourceEvidence]) { self.text = text; self.evidence = evidence }
 }
 
+/// What the minutes model found in one transcript chunk: discussion points, decisions and tasks, each grounded in
+/// evidence from that chunk.
 public struct LocalAnalysisResult: Codable, Sendable {
     public let discussion: [SupportedPoint]
     public let decisions: [SupportedPoint]

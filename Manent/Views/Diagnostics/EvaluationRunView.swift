@@ -20,7 +20,7 @@ struct EvaluationRunView: View {
         }
         .padding()
         .onAppear { start() }
-        .onDisappear { operation?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { operation?.cancel(); ScreenWakeLock.shared.allowSleep() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { operation?.cancel() }
         }
@@ -28,10 +28,10 @@ struct EvaluationRunView: View {
 
     private func start() {
         guard operation == nil else { return }
-        UIApplication.shared.isIdleTimerDisabled = true
+        let wakeHold = ScreenWakeLock.shared.hold()
         let options = EvaluationRunner.options(from: ProcessInfo.processInfo.arguments)
         operation = Task { @MainActor in
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            defer { wakeHold.release() }
             let passed = await EvaluationRunner.runAll(options: options, models: services.models) { text in status = text }
             status = passed ? "Finished. Results are in Documents/Evaluation." : "Finished with problems. See the console output."
         }

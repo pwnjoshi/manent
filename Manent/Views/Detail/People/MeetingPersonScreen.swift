@@ -91,12 +91,8 @@ struct MeetingPersonScreen: View {
 
     private var header: some View {
         VStack(spacing: 6) {
-            Text(person.initials)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 64, height: 64)
-                .background(Color(hex: person.avatarColorHex), in: Circle())
-                .accessibilityHidden(true)
+            InitialsAvatar(initials: person.initials, colorHex: person.avatarColorHex, size: 64,
+                           lettering: .font(.title2.weight(.semibold)))
             Text(person.name)
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)

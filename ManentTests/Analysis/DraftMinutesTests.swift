@@ -101,6 +101,47 @@ final class DraftMinutesTests: XCTestCase {
         XCTAssertFalse(DraftMinutesState.isImproving(meeting), "a failed run is not improving anything")
     }
 
+    func testRunFailsAndFreesTheClaimedJobWhenTheMeetingIsGoneAfterTheClaim() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = try Self.silentAudio(in: root)
+        let profiles = ["whisper-large", "diarization", VidurModel.fast.rawValue].map {
+            ModelProfile(id: $0, name: $0, revision: "test-r1", files: [])
+        }
+        let models = OfflineModelStore(rootDirectory: root.appendingPathComponent("models"))
+        let source = root.appendingPathComponent("model-source")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        for profile in profiles { try await models.repair(profile, fromVerifiedDirectory: source) }
+
+        let meeting = Meeting(id: UUID(), title: "Library volunteer rota", status: .processing, audioFileURL: audio)
+        context.insert(meeting)
+        try context.save()
+        let meetingID = meeting.id
+        // Preparation reads the profiles once and the model check a second time, just before the job is
+        // claimed; the meeting is deleted then, so the run finds it missing only after holding the lease.
+        let remover = MeetingRemover(context: context, meetingID: meetingID, onCall: 2)
+        let jobs = AnalysisJobStore(fileURL: root.appendingPathComponent("jobs.json"))
+        let coordinator = AnalysisCoordinator(context: context, jobs: jobs,
+            pipeline: DraftingTestPipeline { _ in }, models: models,
+            profilesProvider: { remover.profilesRead(profiles) })
+
+        do {
+            _ = try await coordinator.run(meetingID: meetingID, languageCode: "en", model: .fast, owner: .foreground)
+            XCTFail("The meeting was deleted before the run could read it")
+        } catch AnalysisCoordinatorError.failed(let failure) {
+            XCTAssertEqual(failure.code, .sourceUnavailable)
+        }
+
+        XCTAssertTrue(remover.removed, "the meeting must disappear after preparation for this test to mean anything")
+        let stored = try await jobs.get(meetingID)
+        let job = try XCTUnwrap(stored)
+        XCTAssertEqual(job.state, .failed)
+        XCTAssertEqual(job.failure?.code, .sourceUnavailable)
+        XCTAssertNil(job.leaseID, "the lease is given up, so the job does not look busy")
+        XCTAssertNil(job.owner)
+        _ = try await jobs.claim(meetingID, owner: .foreground)
+    }
+
     func testEngineErrorsMapToTheirFailureByTypeNotByWording() async throws {
         let cases: [(OfflineError, AnalysisFailureCode)] = [
             (.noSpeech, .noSpeech),
@@ -248,6 +289,34 @@ private final class DraftRecorder {
                                   needsFinalization: meeting.minutesNeedFinalization ?? false,
                                   agenda: meeting.agendaText, improving: DraftMinutesState.isImproving(meeting),
                                   wakeHeld: ScreenWakeLock.shared.isHeld))
+    }
+}
+
+/// Deletes a meeting from inside the coordinator's profile lookup, on the given call.
+private final class MeetingRemover: @unchecked Sendable {
+    private let context: ModelContext
+    private let meetingID: UUID
+    private let onCall: Int
+    private var calls = 0
+    private(set) var removed = false
+
+    init(context: ModelContext, meetingID: UUID, onCall: Int) {
+        self.context = context
+        self.meetingID = meetingID
+        self.onCall = onCall
+    }
+
+    func profilesRead(_ profiles: [ModelProfile]) -> [ModelProfile] {
+        calls += 1
+        guard calls == onCall else { return profiles }
+        let id = meetingID
+        let descriptor = FetchDescriptor<Meeting>(predicate: #Predicate { $0.id == id })
+        if let meeting = try? context.fetch(descriptor).first {
+            context.delete(meeting)
+            try? context.save()
+            removed = true
+        }
+        return profiles
     }
 }
 

@@ -53,8 +53,8 @@ struct VidurComposer: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.primary.opacity(0.06)))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Spacing.Radius.cardLarge, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Spacing.Radius.cardLarge, style: .continuous).stroke(Color.primary.opacity(0.06)))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
     }

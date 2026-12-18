@@ -119,7 +119,7 @@ public struct LocalRecordingsView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 

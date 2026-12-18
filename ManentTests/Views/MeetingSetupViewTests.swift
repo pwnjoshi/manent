@@ -23,28 +23,6 @@ final class MeetingSetupViewTests: XCTestCase {
         try super.tearDownWithError()
     }
     
-    func test_newMeetingOptionCard_execution() throws {
-        var tapped = false
-        let card = NewMeetingOptionCard(
-            title: "Quick Start",
-            subtitle: "Start recording immediately",
-            iconName: "record.circle",
-            tintColor: .red,
-            backgroundColor: .pink,
-            action: { tapped = true }
-        )
-        
-        XCTAssertNotNil(card)
-        XCTAssertEqual(card.title, "Quick Start")
-        card.action()
-        XCTAssertTrue(tapped)
-    }
-    
-    func test_newMeetingSheet_initialization() throws {
-        let sheet = NewMeetingSheet(viewModel: setupVM)
-        XCTAssertNotNil(sheet)
-    }
-    
     func test_scheduleMeetingView_initialization() throws {
         let view = ScheduleMeetingView(viewModel: setupVM)
         XCTAssertNotNil(view)

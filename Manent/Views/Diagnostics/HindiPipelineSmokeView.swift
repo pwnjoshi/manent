@@ -52,7 +52,7 @@ struct HindiPipelineSmokeView: View {
         }
         .padding()
         .onAppear { start() }
-        .onDisappear { operation?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { operation?.cancel(); ScreenWakeLock.shared.allowSleep() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { operation?.cancel() }
         }
@@ -60,9 +60,9 @@ struct HindiPipelineSmokeView: View {
 
     private func start() {
         guard operation == nil else { return }
-        UIApplication.shared.isIdleTimerDisabled = true
+        let wakeHold = ScreenWakeLock.shared.hold()
         operation = Task { @MainActor in
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            defer { wakeHold.release() }
             let id = UUID()
             var audioURL: URL?
             do {

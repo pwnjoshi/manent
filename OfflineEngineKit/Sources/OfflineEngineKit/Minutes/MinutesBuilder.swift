@@ -33,14 +33,13 @@ enum MinutesBuilder {
         var owners: Set<String> = []
     }
 
-    private static let vocativeStoplist: Set<String> = [
+    private static let vocativeStoplist: Set<String> = Set<String>([
         "okay", "yeah", "yes", "thanks", "thank", "right", "well", "sure", "hello", "great", "good", "perfect",
         "also", "actually", "basically", "however", "then", "first", "next", "finally", "now", "today", "again",
         "sorry", "please", "nice", "cool", "awesome", "exactly", "absolutely", "definitely", "fine", "alright",
         "anyway", "honestly", "obviously", "usually", "maybe", "perhaps", "hopefully", "meanwhile", "otherwise",
-        "overall", "still", "since", "because", "hence", "thus", "and", "but", "so", "tomorrow", "yesterday",
-        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
-    ]
+        "overall", "still", "since", "because", "hence", "thus", "and", "but", "so", "tomorrow", "yesterday"
+    ]).union(HindiText.weekdays)
 
     private static func nameParts(_ value: String) -> [String] {
         value.split { !$0.isLetter }.map { $0.lowercased() }.filter { $0.count > 1 }

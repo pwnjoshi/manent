@@ -185,7 +185,7 @@ public struct HomeDashboardView: View {
             .accessibilityLabel("Dismiss recording tip")
         }
         .padding(.leading, 16).padding(.vertical, 12)
-        .background(.background, in: RoundedRectangle(cornerRadius: 22))
+        .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.card))
         .shadow(color: .black.opacity(0.10), radius: 14, y: 8)
         .frame(maxWidth: 310)
         .padding(.trailing, 16).padding(.bottom, 82)
@@ -252,7 +252,7 @@ public struct HomeDashboardView: View {
     private var emptyMeetingsState: some View {
         VStack(spacing: 14) {
             ZStack {
-                RoundedRectangle(cornerRadius: 20)
+                RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact)
                     .fill(Color(uiColor: .systemBackground).opacity(0.6))
                     .frame(width: 132, height: 92)
                     .rotationEffect(.degrees(-6))
@@ -265,7 +265,7 @@ public struct HomeDashboardView: View {
                     }
                 }
                 .frame(width: 140, height: 96)
-                .background(.background, in: RoundedRectangle(cornerRadius: 22))
+                .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.card))
                 .shadow(color: .black.opacity(0.10), radius: 22, y: 8)
                 .position(x: 100, y: 82)
                 Image("MeetingEmptyBadge")

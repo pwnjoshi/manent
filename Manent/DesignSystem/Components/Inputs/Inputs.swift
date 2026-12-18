@@ -31,6 +31,7 @@ public struct CustomTextField: View {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(Theme.Colors.textTertiary)
                 }
+                .accessibilityLabel("Clear text")
             }
         }
         .padding(Spacing.md)

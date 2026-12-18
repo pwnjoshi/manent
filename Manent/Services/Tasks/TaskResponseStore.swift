@@ -125,11 +125,6 @@ public final class TaskResponseStore {
 
     private func persist() throws {
         guard let fileURL else { return }
-        try FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        let data = try JSONEncoder().encode(responses)
-        try data.write(to: fileURL, options: .atomic)
+        try ProtectedJSONFile.write(responses, to: fileURL)
     }
 }

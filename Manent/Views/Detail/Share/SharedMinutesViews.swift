@@ -84,7 +84,7 @@ struct OpenSharedMinutesView: View {
             content()
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
-                .background(.background, in: RoundedRectangle(cornerRadius: 24))
+                .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl))
         }
     }
 
@@ -146,7 +146,7 @@ struct SharedMinutesView: View {
                             }
                         }
                         .padding(16)
-                        .background(.background, in: RoundedRectangle(cornerRadius: 24))
+                        .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl))
                     }
                 }
             }

@@ -114,7 +114,7 @@ struct ActionsWeekSummaryCard: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 

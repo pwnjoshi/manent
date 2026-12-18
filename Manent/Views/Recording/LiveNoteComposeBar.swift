@@ -43,7 +43,8 @@ public struct LiveNoteComposeBar: View {
                 .onSubmit(save)
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
-                .frame(height: 44)
+                .padding(.vertical, 6)
+                .frame(minHeight: 44)
                 .background(Color(hex: "#262151"), in: Capsule())
                 .accessibilityLabel("Note")
 

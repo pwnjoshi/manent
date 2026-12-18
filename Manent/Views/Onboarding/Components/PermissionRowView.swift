@@ -69,7 +69,7 @@ public struct PermissionRowView: View {
     private var statusActionControl: some View {
         switch status {
         case .authorized:
-            StatusBadge(statusText: "Allowed", statusColor: Theme.Colors.mintGreen)
+            StatusBadge("Allowed", kind: .custom(Theme.Colors.mintGreen))
         case .denied, .restricted:
             Button("Settings") { onOpenSettings() }
                 .typography(Typography.caption)

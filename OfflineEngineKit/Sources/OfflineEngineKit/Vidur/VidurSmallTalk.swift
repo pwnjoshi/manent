@@ -23,7 +23,7 @@ public struct VidurSmallTalkReply: Sendable, Equatable {
 enum VidurSmallTalk {
     private static let namePattern = #"\bvi+d+h?(?:u|oo|a|o|e)+r\b"#
 
-    static func normalise(_ text: String) -> String {
+    static func normalize(_ text: String) -> String {
         var lowered = text.lowercased()
         lowered = lowered.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
         lowered = VidurRx.replacing(#"[^\p{L}\p{M}\p{N}\s]"#, in: lowered, with: " ")
@@ -31,24 +31,24 @@ enum VidurSmallTalk {
     }
 
     static func intent(of text: String) -> VidurSmallTalkIntent? {
-        let normalised = normalise(text)
-        guard !normalised.isEmpty, normalised.split(separator: " ").count <= 8 else { return nil }
+        let normalized = normalize(text)
+        guard !normalized.isEmpty, normalized.split(separator: " ").count <= 8 else { return nil }
         // "hey vidur" and "hi there" are greetings once the name and filler words are gone.
         let core = VidurRx.tidy(VidurRx.replacing(namePattern + #"|\b(?:there|buddy|friend|yaar|dost|bro|please|pls)\b"#,
-                                                  in: normalised))
-        let words = normalised.split(separator: " ").count
+                                                  in: normalized))
+        let words = normalized.split(separator: " ").count
 
-        if VidurRx.matches(#"\b(?:how\s+are\s+(?:you|u)|how\s+r\s+u|how\s+is\s+it\s+going|hows\s+it\s+going|how\s+you\s+doing|how\s+do\s+you\s+do|kaise\s+ho|kaise\s+hain|kya\s+haal|kya\s+hal|whats\s+up|wassup)\b"#, normalised)
+        if VidurRx.matches(#"\b(?:how\s+are\s+(?:you|u)|how\s+r\s+u|how\s+is\s+it\s+going|hows\s+it\s+going|how\s+you\s+doing|how\s+do\s+you\s+do|kaise\s+ho|kaise\s+hain|kya\s+haal|kya\s+hal|whats\s+up|wassup)\b"#, normalized)
             || core == "sup" {
             return .howAreYou
         }
-        if words <= 6, VidurRx.matches(#"\b(?:thanks|thank\s+you|thank\s+u|thx|tysm|ty|shukriya|dhanyavaad|dhanyawad|dhanyavad|much\s+appreciated|appreciate\s+it|cheers)\b"#, normalised) {
+        if words <= 6, VidurRx.matches(#"\b(?:thanks|thank\s+you|thank\s+u|thx|tysm|ty|shukriya|dhanyavaad|dhanyawad|dhanyavad|much\s+appreciated|appreciate\s+it|cheers)\b"#, normalized) {
             return .thanks
         }
-        if VidurRx.matches(#"\b(?:who\s+are\s+(?:you|u)|who\s+r\s+u|what\s+are\s+you|who\s+is\s+vidur|what\s+is\s+vidur|whats\s+your\s+name|what\s+is\s+your\s+name|your\s+name|introduce\s+yourself|tell\s+me\s+about\s+yourself|tum\s+kaun\s+ho|aap\s+kaun\s+(?:hain|ho)|tumhara\s+naam|apna\s+naam|who\s+made\s+you)\b"#, normalised) {
+        if VidurRx.matches(#"\b(?:who\s+are\s+(?:you|u)|who\s+r\s+u|what\s+are\s+you|who\s+is\s+vidur|what\s+is\s+vidur|whats\s+your\s+name|what\s+is\s+your\s+name|your\s+name|introduce\s+yourself|tell\s+me\s+about\s+yourself|tum\s+kaun\s+ho|aap\s+kaun\s+(?:hain|ho)|tumhara\s+naam|apna\s+naam|who\s+made\s+you)\b"#, normalized) {
             return .whoAreYou
         }
-        if VidurRx.matches(#"\b(?:what\s+can\s+(?:you|u)\s+do|what\s+do\s+(?:you|u)\s+do|how\s+can\s+(?:you|u)\s+help|how\s+do\s+you\s+work|how\s+does\s+this\s+work|what\s+can\s+i\s+ask|what\s+can\s+i\s+say|what\s+can\s+i\s+do|your\s+(?:features|capabilities)|what\s+are\s+your\s+(?:features|capabilities)|kya\s+kar\s+sakte\s+ho|kya\s+kar\s+sakta\s+hai|tum\s+kya\s+kar|aap\s+kya\s+kar)\b"#, normalised)
+        if VidurRx.matches(#"\b(?:what\s+can\s+(?:you|u)\s+do|what\s+do\s+(?:you|u)\s+do|how\s+can\s+(?:you|u)\s+help|how\s+do\s+you\s+work|how\s+does\s+this\s+work|what\s+can\s+i\s+ask|what\s+can\s+i\s+say|what\s+can\s+i\s+do|your\s+(?:features|capabilities)|what\s+are\s+your\s+(?:features|capabilities)|kya\s+kar\s+sakte\s+ho|kya\s+kar\s+sakta\s+hai|tum\s+kya\s+kar|aap\s+kya\s+kar)\b"#, normalized)
             || VidurRx.matches(#"^(?:help|help\s+me|can\s+you\s+help(?:\s+me)?|i\s+need\s+help|how\s+to\s+use)$"#, core) {
             return .capabilities
         }
@@ -62,7 +62,7 @@ enum VidurSmallTalk {
         if VidurRx.matches(#"^(?:ok|okay|k|kk|cool|great|nice|got\s+it|alright|sure|fine|perfect|awesome|good|sounds\s+good|theek\s+hai|thik\s+hai|accha|achha|acha|hmm+|i\s+see|understood)$"#, core) {
             return .acknowledge
         }
-        if VidurRx.matches(#"\b(?:good\s+job|well\s+done|nice\s+work|great\s+job|love\s+it|you\s+are\s+(?:great|awesome|amazing|smart|good|the\s+best)|youre\s+(?:great|awesome|amazing|smart|good|the\s+best)|shabash|bahut\s+accha)\b"#, normalised) {
+        if VidurRx.matches(#"\b(?:good\s+job|well\s+done|nice\s+work|great\s+job|love\s+it|you\s+are\s+(?:great|awesome|amazing|smart|good|the\s+best)|youre\s+(?:great|awesome|amazing|smart|good|the\s+best)|shabash|bahut\s+accha)\b"#, normalized) {
             return .compliment
         }
         if VidurRx.matches(#"^(?:sorry|my\s+bad|oops|sorry\s+about\s+that)$"#, core) { return .apology }
@@ -75,8 +75,8 @@ enum VidurSmallTalk {
     static func reply(to text: String, context: VidurAssistantContext, seed: Int = 0,
                              now: Date = Date(), calendar: Calendar = .current) -> VidurSmallTalkReply? {
         guard let intent = intent(of: text) else { return nil }
-        let normalised = normalise(text)
-        let hinglish = VidurRx.matches(#"\b(?:namaste|namaskar|kaise|kya|shukriya|dhanyavaad|dhanyawad|dhanyavad|kaun|theek|thik|accha|achha|acha|alvida|aap|tum|bahut|shabash|haal|hal)\b"#, normalised)
+        let normalized = normalize(text)
+        let hinglish = VidurRx.matches(#"\b(?:namaste|namaskar|kaise|kya|shukriya|dhanyavaad|dhanyawad|dhanyavad|kaun|theek|thik|accha|achha|acha|alvida|aap|tum|bahut|shabash|haal|hal)\b"#, normalized)
         let suggestions = VidurProactive.suggestions(for: context, limit: 3, now: now, calendar: calendar)
         let name = context.firstName
 
@@ -86,8 +86,8 @@ enum VidurSmallTalk {
         case .greeting:
             var opener = pick(["Hi", "Hello", "Hey"])
             if hinglish { opener = "Namaste" }
-            if let range = normalised.range(of: "good (morning|afternoon|evening)", options: .regularExpression) {
-                opener = String(normalised[range]).prefix(1).uppercased() + String(normalised[range]).dropFirst()
+            if let range = normalized.range(of: "good (morning|afternoon|evening)", options: .regularExpression) {
+                opener = String(normalized[range]).prefix(1).uppercased() + String(normalized[range]).dropFirst()
             }
             let greeting = name.map { "\(opener), \($0)!" } ?? "\(opener)!"
             return VidurSmallTalkReply(intent: intent, text: greeting + " " + statusLine(context, now: now, calendar: calendar, seed: seed),

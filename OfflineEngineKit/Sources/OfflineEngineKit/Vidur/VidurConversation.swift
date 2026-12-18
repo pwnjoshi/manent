@@ -200,11 +200,11 @@ public enum VidurConfirmation {
 
     /// True for yes, false for no, nil when the text is neither.
     public static func answer(to text: String) -> Bool? {
-        let normalised = VidurSmallTalk.normalise(text)
-        let words = normalised.split(separator: " ").map(String.init)
+        let normalized = VidurSmallTalk.normalize(text)
+        let words = normalized.split(separator: " ").map(String.init)
         guard !words.isEmpty, words.count <= 5 else { return nil }
-        if yes.contains(normalised) { return true }
-        if no.contains(normalised) { return false }
+        if yes.contains(normalized) { return true }
+        if no.contains(normalized) { return false }
         guard words.count <= 4, let first = words.first else { return nil }
         if ["yes", "yeah", "yep", "yup", "haan", "confirm"].contains(first) { return true }
         if ["no", "nope", "nahi", "nahin", "cancel"].contains(first) { return false }

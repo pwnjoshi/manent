@@ -312,7 +312,7 @@ public struct MeetingTranscriptScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color.yellow.opacity(0.18), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.yellow.opacity(0.18), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -568,12 +568,12 @@ private struct TranscriptCardView: View {
         .padding(.horizontal, 14)
         .padding(.top, 14)
         .padding(.bottom, 16)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(background))
+        .background(RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous).fill(background))
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous)
                 .stroke(isActive ? Theme.Colors.manentAccent : Color.yellow.opacity(0.6),
                         lineWidth: isActive ? 2 : (isUnclear ? 1 : 0))
         )
-        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
     }
 }

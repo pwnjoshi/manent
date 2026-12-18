@@ -145,14 +145,6 @@ public struct RootView: View {
     @ViewBuilder
     private func sheetDestination(for sheet: AppSheet) -> some View {
         switch sheet {
-        case .newMeeting:
-            NewMeetingSheet(viewModel: MeetingSetupViewModel(modelContext: modelContext).use(services)) { meeting in
-                appState.activeSheet = nil
-                if meeting.status == .recording {
-                    router.navigate(to: .liveRecording(id: meeting.id), in: .home)
-                }
-            }
-            .environment(\.modelContext, modelContext)
         case .scheduleMeeting:
             ScheduleMeetingView(viewModel: MeetingSetupViewModel(modelContext: modelContext).use(services)) { _ in
                 appState.activeSheet = nil
@@ -164,18 +156,6 @@ public struct RootView: View {
                 router.navigate(to: .meetingDetail(id: meeting.id), in: .home)
             }
             .environment(\.modelContext, modelContext)
-        case .editActionItem(let id):
-            RootEditActionItemSheet(actionItemId: id, modelContext: modelContext) {
-                appState.activeSheet = nil
-            }
-        case .exportMinutes(let id):
-            RootExportMinutesSheet(meetingId: id, modelContext: modelContext, services: services) {
-                appState.activeSheet = nil
-            }
-        case .askAIAssistant(let id):
-            NavigationStack {
-                RootAskAISheet(meetingId: id, modelContext: modelContext, services: services) { appState.activeSheet = nil }
-            }
         }
     }
 }

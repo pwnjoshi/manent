@@ -204,12 +204,10 @@ public final class MinutesApprovalStore {
     public var isEmpty: Bool { recordsByMeeting.isEmpty }
 
     private func persist() throws {
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
-                                                withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
-        try encoder.encode(recordsByMeeting).write(to: fileURL, options: .atomic)
+        try ProtectedJSONFile.write(recordsByMeeting, to: fileURL, encoder: encoder)
         lastSaveError = nil
     }
 }

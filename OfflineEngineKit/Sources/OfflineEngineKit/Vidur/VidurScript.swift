@@ -166,16 +166,7 @@ struct VidurPerson: Equatable, Sendable {
 struct VidurPersonIndex {
     private(set) var people: [VidurPerson] = []
 
-    static func isGenericLabel(_ raw: String) -> Bool {
-        let value = raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.isEmpty { return true }
-        if ["note", "notes", "you", "me", "unknown", "unknown speaker", "speaker"].contains(value) { return true }
-        if value.hasPrefix("speaker") {
-            return value.dropFirst(7).allSatisfy { $0.isNumber || $0 == " " || $0 == "_" || $0 == "-" }
-        }
-        if value.hasPrefix("s"), value.count > 1, value.dropFirst().allSatisfy(\.isNumber) { return true }
-        return false
-    }
+    static func isGenericLabel(_ raw: String) -> Bool { SpeakerLabel.isGeneric(raw) }
 
     static let honorifics: Set<String> = ["dr", "mr", "mrs", "ms", "miss", "shri", "smt", "prof", "sir", "madam", "ji"]
 

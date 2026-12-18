@@ -15,7 +15,7 @@ extension View {
     /// The card fill used across the meeting record: grouped-background colour, 26 pt continuous corners.
     func recordCardBackground() -> some View {
         background(Color(uiColor: .secondarySystemGroupedBackground),
-                   in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                   in: RoundedRectangle(cornerRadius: Spacing.Radius.cardLarge, style: .continuous))
     }
 }
 
@@ -26,12 +26,8 @@ struct RecordAvatar: View {
     var size: CGFloat = 28
 
     var body: some View {
-        Text(initials)
-            .scaledFont(size: size * 0.38, weight: .bold, maximumScale: 1.2)
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Color(hex: colorHex), in: Circle())
-            .accessibilityHidden(true)
+        InitialsAvatar(initials: initials, colorHex: colorHex, size: size,
+                       lettering: .proportional(0.38, weight: .bold))
     }
 
     static func initials(from name: String) -> String {

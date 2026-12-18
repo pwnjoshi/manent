@@ -81,12 +81,8 @@ struct ProfileAvatarView: View {
         if let data = profile?.avatarImageData, let image = UIImage(data: data) {
             Image(uiImage: image).resizable().scaledToFill()
         } else if let profile, Self.hasRealName(profile.name) {
-            ZStack {
-                Theme.Colors.manentAccent
-                Text(profile.initials)
-                    .scaledFont(size: size * 0.38, weight: .semibold, maximumScale: 1.2)
-                    .foregroundStyle(.white)
-            }
+            InitialsAvatar(initials: profile.initials, fill: Theme.Colors.manentAccent, size: size,
+                           lettering: .proportional(0.38, weight: .semibold), hidesFromAccessibility: false)
         } else {
             Image(systemName: "person.crop.circle.fill")
                 .resizable()

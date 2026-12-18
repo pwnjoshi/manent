@@ -29,11 +29,20 @@ public enum Spacing {
         /// 10pt - standard buttons, input fields
         public static let md: CGFloat = 10
         
-        /// 16pt - meeting cards, summary cards, action cards
+        /// 16pt - small inset panels and fields inside sheets
         public static let lg: CGFloat = 16
-        
-        /// 24pt - modal sheets, floating containers
+
+        /// 20pt - compact cards: settings and minutes-studio blocks, transcript turns, MoM sections
+        public static let cardCompact: CGFloat = 20
+
+        /// 22pt - meeting cards, Vidur cards, people and reminder sections
+        public static let card: CGFloat = 22
+
+        /// 24pt - grouped list sections, search and action cards, modal sheets, floating containers
         public static let xl: CGFloat = 24
+
+        /// 26pt - meeting record cards, the processing panel, the Vidur composer
+        public static let cardLarge: CGFloat = 26
         
         /// 999pt - full pill capsule badges and FABs
         public static let pill: CGFloat = 999

@@ -43,7 +43,6 @@ final class MeetingDetailViewTests: XCTestCase {
         let view = MeetingDetailView(viewModel: detailVM)
         XCTAssertNotNil(view)
         XCTAssertEqual(view.viewModel.headerTitle, "Architecture Strategy")
-        XCTAssertEqual(view.viewModel.selectedTab, .summary)
     }
     
     func test_askAIAssistantSheet_rendering() throws {

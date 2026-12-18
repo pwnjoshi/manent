@@ -117,14 +117,14 @@ enum ChunkCueDetector {
         "decision", "agree", "agreed", "let", "deadline", "by", "tomorrow", "tonight", "today", "eod", "pending",
         "defer", "deferred", "postpone", "postponed", "cancel", "cancelled", "canceled", "assign", "assigned",
         "owner", "responsible", "action", "follow", "undecided", "tbd", "approval", "handle", "fix", "check",
-        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "week", "month",
+        "week", "month",
         // Hinglish
         "karna", "karo", "kar", "karenge", "karunga", "karungi", "karega", "karegi", "karte", "dena", "do", "dunga",
         "dungi", "denge", "dega", "degi", "bhej", "bhejna", "bhejo", "bhejunga", "bhejega", "bana", "banana",
         "banao", "dekh", "dekhna", "chahiye", "tay", "final", "faisla", "nahi", "agli", "agle", "kal", "parso",
         "tak", "sakte", "sakti", "sakta", "lena", "lunga", "hoga", "rahega", "zaroor", "jayega", "dijiye", "kijiye",
         "pata", "shayad", "agar", "kya"
-    ])
+    ]).union(HindiText.weekdays)
 
     static func needsModel(_ turns: [AnalysisTurn]) -> Bool {
         var words = 0

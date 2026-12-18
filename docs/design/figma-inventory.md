@@ -27,7 +27,7 @@ Code: `Views/Onboarding/` (OnboardingContainerView, OnboardingWelcomeView, Welco
 
 ## 02 · Meetings home
 
-Code: `Views/Home/HomeDashboardView.swift`, `HomeCards.swift`, `Views/Setup/NewMeetingSheet.swift`, `Views/Recording/Processing/MeetingSeriesMenu.swift`, `Views/Settings/NotificationsInboxView.swift`
+Code: `Views/Home/HomeDashboardView.swift`, `HomeCards.swift`, `Views/Recording/Processing/MeetingSeriesMenu.swift`, `Views/Settings/NotificationsInboxView.swift`
 
 - A2 · Meetings home (`2479:75862`)
 - A3 · Create menu (`2479:75931`)

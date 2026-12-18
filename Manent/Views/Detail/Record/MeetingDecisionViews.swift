@@ -239,7 +239,7 @@ struct MeetingDecisionEditSheet: View {
                         }
                     }
                     .frame(height: 120)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 24))
+                    .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl))
                     deciderRow
                     if onDelete != nil {
                         Button("Delete Decision", role: .destructive) { confirmDelete = true }
@@ -300,7 +300,7 @@ struct MeetingDecisionEditSheet: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
-        .background(.background, in: RoundedRectangle(cornerRadius: 24))
+        .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl))
     }
 
     private func save() {

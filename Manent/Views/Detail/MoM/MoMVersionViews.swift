@@ -103,7 +103,7 @@ struct MoMSignedVersionScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
                 .background(Color(uiColor: .secondarySystemGroupedBackground),
-                            in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
                 .padding(16)
         }
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
@@ -153,7 +153,7 @@ struct MoMVersionCompareScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
                     .background(Color(uiColor: .secondarySystemGroupedBackground),
-                                in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
                 }
                 Text("Everything else is identical. Signing the new version replaces the old one for sharing; the old one stays in Version History.")
                     .font(.footnote)

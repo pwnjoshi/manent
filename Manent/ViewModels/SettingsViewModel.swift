@@ -22,56 +22,6 @@ public enum ColorSchemePreference: String, Sendable {
     }
 }
 
-/// AI Summary generation style
-public enum SummaryStyle: String, CaseIterable, Sendable {
-    case executive = "executive"
-    case detailed = "detailed"
-}
-
-/// Active color tokens palette for theme resolution
-public struct ColorPalette: Sendable, Equatable {
-    public let primarySlateHex: String
-    public let warmAmberHex: String
-    public let liveBlueHex: String
-    public let aiPurpleHex: String
-    public let mintGreenHex: String
-    public let coralRedHex: String
-    public let backgroundHex: String
-    public let surfaceCardHex: String
-    
-    public init(
-        primarySlateHex: String = "#1E2E28",
-        warmAmberHex: String = "#F59E0B",
-        liveBlueHex: String = "#3B82F6",
-        aiPurpleHex: String = "#8B5CF6",
-        mintGreenHex: String = "#10B981",
-        coralRedHex: String = "#EF4444",
-        backgroundHex: String,
-        surfaceCardHex: String
-    ) {
-        self.primarySlateHex = primarySlateHex
-        self.warmAmberHex = warmAmberHex
-        self.liveBlueHex = liveBlueHex
-        self.aiPurpleHex = aiPurpleHex
-        self.mintGreenHex = mintGreenHex
-        self.coralRedHex = coralRedHex
-        self.backgroundHex = backgroundHex
-        self.surfaceCardHex = surfaceCardHex
-    }
-}
-
-/// Typography scale point sizes matching Apple HIG
-public struct TypographyTokens: Sendable {
-    public let largeTitleSize: Double = 34.0
-    public let title1Size: Double = 28.0
-    public let title2Size: Double = 22.0
-    public let headlineSize: Double = 17.0
-    public let bodySize: Double = 17.0
-    public let captionSize: Double = 12.0
-    
-    public init() {}
-}
-
 /// Language option for speech recognition locale selection
 public struct LanguageOption: Identifiable, Sendable, Equatable {
     public var id: String { code }
@@ -131,31 +81,12 @@ public final class SettingsViewModel {
         }
     }
     
-    public var activeBorderColorHex: String {
-        isHighContrastEnabled ? "#000000" : "#E2E8F0"
-    }
-    
-    public var activeColorPalette: ColorPalette {
-        let isDark = (preferredColorScheme == .dark)
-        return ColorPalette(
-            backgroundHex: isDark ? "#0F172A" : "#F8FAFC",
-            surfaceCardHex: isDark ? "#1E293B" : "#FFFFFF"
-        )
-    }
-    
-    public var typographyTokens: TypographyTokens = TypographyTokens()
-    
     public var audioQuality: AudioQuality = .high
     public var audioBitrateKbps: Int {
         audioQuality == .high ? 128 : 64
     }
-    public var sampleRateHz: Double {
-        audioQuality == .high ? 44100 : 22050
-    }
     
     public var isNoiseSuppressionEnabled: Bool = true
-    public var audioFormatExtension: String = "m4a"
-    public var audioMimeType: String = "audio/m4a"
     public var isAudioSettingsLocked: Bool = false
     
     // The app is configured around in-person Hindi-English meetings by
@@ -172,7 +103,6 @@ public final class SettingsViewModel {
     public var mustUseOnDeviceRecognition: Bool = true
     public var isOnlineRecognitionDisabled: Bool = true
     
-    public var summaryStyle: SummaryStyle = .executive
     public var availableLanguages: [LanguageOption] = [
         LanguageOption(code: "en-US", name: "English (United States)"),
         LanguageOption(code: "en-GB", name: "English (United Kingdom)"),
@@ -308,10 +238,6 @@ public final class SettingsViewModel {
         isOnDeviceRecognitionOnly = true
     }
     
-    public func setSummaryStyle(_ style: SummaryStyle) {
-        self.summaryStyle = style
-    }
-    
     public func recalculateStorageUsage() {
         simulatedCacheSizeBytes = nil
         guard FileManager.default.fileExists(atPath: cacheDirectoryURL.path) else {
@@ -357,7 +283,6 @@ public final class SettingsViewModel {
         isNoiseSuppressionEnabled = true
         setSpeechLanguageLocale("hi-IN")
         setThemeMode(.system)
-        setSummaryStyle(.executive)
         isOnDeviceRecognitionOnly = true
         isiCloudSyncEnabled = false
         isHighContrastEnabled = false

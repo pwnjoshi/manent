@@ -338,7 +338,7 @@ public struct LiveRecordingView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
         .frame(height: height, alignment: .top)
-        .background(Color(hex: "#1C1C1E"), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(Color(hex: "#1C1C1E"), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardLarge, style: .continuous))
     }
 
     private var transcriptContent: some View {

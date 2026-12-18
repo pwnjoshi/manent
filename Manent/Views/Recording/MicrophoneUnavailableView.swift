@@ -63,7 +63,7 @@ public struct MicrophoneUnavailableView: View {
                     optionRow("Import a Recording", "Use audio saved in Files", action: onImportRecording)
                 }
             }
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
 
             Spacer(minLength: 24)
 

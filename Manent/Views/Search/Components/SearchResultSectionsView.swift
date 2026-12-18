@@ -78,7 +78,7 @@ public struct SearchResultSectionsView: View {
                 Text(title).font(.title3.weight(.semibold)).padding(.horizontal, 16)
             }
             VStack(spacing: 0) { content() }
-                .background(.background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
         }
     }
 

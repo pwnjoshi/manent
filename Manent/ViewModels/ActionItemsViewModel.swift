@@ -197,10 +197,6 @@ public final class ActionItemsViewModel {
         "No action items found."
     }
     
-    public var isShowingNothingToSyncBanner: Bool = false
-    public var isShowingRemindersPermissionAlert: Bool = false
-    public var pendingOfflineSyncCount: Int = 0
-    public var remindersAlertMessage: String = "Reminders access is required to sync action items."
     
     public var isSheetValid: Bool {
         !sheetTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -399,34 +395,6 @@ public final class ActionItemsViewModel {
     public func destinationForTask(_ item: ActionItem) -> NavigationDestination? {
         guard let meetingId = item.meeting?.id else { return nil }
         return .meetingDetail(id: meetingId)
-    }
-    
-    public func syncPendingToAppleReminders() async throws -> Int {
-        if let rem = remindersService {
-            let mirror = Mirror(reflecting: rem)
-            for child in mirror.children {
-                if child.label == "isAuthorized", let auth = child.value as? Bool, !auth {
-                    isShowingRemindersPermissionAlert = true
-                    return 0
-                }
-                if child.label == "isOnline", let online = child.value as? Bool, !online {
-                    let pending = allActionItems.filter { !$0.isCompleted && !$0.isSyncedToReminders }
-                    pendingOfflineSyncCount = pending.count
-                    return pending.count
-                }
-            }
-            if rem.authorizationStatus == .denied || rem.authorizationStatus == .restricted {
-                isShowingRemindersPermissionAlert = true
-                return 0
-            }
-        }
-        let pending = allActionItems.filter { !$0.isCompleted && !$0.isSyncedToReminders }
-        if pending.isEmpty {
-            isShowingNothingToSyncBanner = true
-            return 0
-        }
-        try await syncToAppleReminders()
-        return pending.count
     }
     
     public func syncToAppleReminders() async throws {

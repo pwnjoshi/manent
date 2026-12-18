@@ -8,14 +8,14 @@ import AVFoundation
 /// commits, and final SwiftData commits. SwiftData values never leave MainActor.
 @MainActor
 public final class AnalysisCoordinator {
-    private let context: ModelContext
+    let context: ModelContext
     private let jobs: AnalysisJobStore
     private let pipeline: any AnalysisPipelineRunning
-    private let models: OfflineModelStore
+    let models: OfflineModelStore
     /// Saved people, decisions and shares that minutes commits keep in step.
-    private let records: MeetingRecordStore
+    let records: MeetingRecordStore
     /// Re-runs minutes from a saved transcript; not part of `AnalysisPipelineRunning`, so test fakes need not provide it.
-    private let reprocessor: MeetingAnalysisPipeline
+    let reprocessor: MeetingAnalysisPipeline
     /// Remembered voices used to name speakers automatically.
     private let voiceProfiles: VoiceProfileStore
     private let profilesProvider: @Sendable () throws -> [ModelProfile]
@@ -299,69 +299,8 @@ public final class AnalysisCoordinator {
         try context.save()
     }
 
-    /// True when the one-time prompt-example repair has not run yet.
-    public static var needsPromptExampleRepair: Bool {
-        !UserDefaults.standard.bool(forKey: promptExampleRepairKey)
-    }
-    private static let promptExampleRepairKey = PersistenceKeys.promptExampleRepair
-
-    /// Earlier prompt versions let the model copy an example decision ("The Pune vendor is
-    /// engaged") into real minutes. Re-sanitizes each saved chunk result against its own
-    /// transcript and refreshes the minutes text of meetings where something was removed.
-    ///
-    /// Runs at most once: the flag is set before any work, so a failure can never turn into
-    /// a crash on every launch. Only stored text changes; no summary object is deleted or
-    /// created, and a meeting's review, finalized or shared state is left as it is.
-    public func repairPromptExampleLeaks() {
-        guard Self.needsPromptExampleRepair else { return }
-        UserDefaults.standard.set(true, forKey: Self.promptExampleRepairKey)
-        guard let meetings = try? context.fetch(FetchDescriptor<Meeting>()) else { return }
-        func itemCount(_ result: LocalAnalysisResult) -> Int {
-            result.discussion.count + result.decisions.count + result.tasks.count + result.openIssues.count
-        }
-        var changedAny = false
-        for meeting in meetings where !meeting.isDeleted {
-            guard let data = meeting.offlineAnalysisData,
-                  var checkpoint = try? JSONDecoder().decode(MeetingAnalysisCheckpoint.self, from: data),
-                  checkpoint.stage == .completed else { continue }
-            let byID = Dictionary(checkpoint.turns.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            var changed = false
-            for index in checkpoint.analysis.indices {
-                var chunk = checkpoint.turns
-                if let plan = checkpoint.chunkTurnIDs, index < plan.count {
-                    let planned = plan[index].compactMap { byID[$0] }
-                    if !planned.isEmpty { chunk = planned }
-                }
-                let clean = checkpoint.analysis[index].sanitized(against: chunk)
-                if itemCount(clean) != itemCount(checkpoint.analysis[index]) {
-                    checkpoint.analysis[index] = clean
-                    changed = true
-                }
-            }
-            guard changed else { continue }
-            let previousDerivedAgenda = PlannedAgenda.derivedAgenda(meeting)
-            checkpoint.minutes = nil
-            let fields = minutesFields(checkpoint, for: meeting)
-            guard let encoded = try? JSONEncoder().encode(fields.reduced.checkpoint) else { continue }
-            meeting.offlineAnalysisData = encoded
-            if let summary = meeting.summary, !summary.isDeleted, summary.modelContext != nil {
-                summary.executiveSummary = fields.overview
-                summary.keyPoints = fields.points
-                summary.keyDecisions = fields.decisions
-            }
-            // An agenda the minutes filled in is refreshed; an agenda the person wrote is kept.
-            let currentAgenda = PlannedAgenda.normalized(meeting.agendaText ?? "")
-            if let previousDerivedAgenda, PlannedAgenda.normalized(previousDerivedAgenda) == currentAgenda,
-               !fields.topicAgenda.isEmpty {
-                meeting.agendaText = fields.topicAgenda
-            }
-            changedAny = true
-        }
-        if changedAny { context.saveLogged("analysis.minutesFields") }
-    }
-
-    /// The minutes text derived from a completed checkpoint, shared by the final pass and repairs.
-    private static func unreviewedCorrections(from data: Data?, segments: [TranscriptSegment]) -> [TranscriptCorrection]? {
+    /// Transcript corrections from the saved analysis whose lines the person has not since edited by hand.
+    static func unreviewedCorrections(from data: Data?, segments: [TranscriptSegment]) -> [TranscriptCorrection]? {
         let edited = segments.filter(\.isEdited)
         let checkpoint = data.flatMap { try? JSONDecoder().decode(MeetingAnalysisCheckpoint.self, from: $0) }
         return checkpoint?.transcriptCorrections?.filter { correction in
@@ -371,7 +310,8 @@ public final class AnalysisCoordinator {
             }
     }
 
-    private func minutesFields(_ result: MeetingAnalysisCheckpoint, for meeting: Meeting)
+    /// The minutes text derived from a completed checkpoint, shared by the final pass, reprocessing and repairs.
+    func minutesFields(_ result: MeetingAnalysisCheckpoint, for meeting: Meeting)
         -> (reduced: ReducedMeetingAnalysis, overview: String, points: [String], decisions: [String], topicAgenda: String) {
         let speakerNames = MeetingSpeakerNames(meeting: meeting, store: records).assignedLabels
         let zone = TimeZone(identifier: meeting.analysisTimezone ?? "") ?? TimeZone.current
@@ -396,121 +336,6 @@ public final class AnalysisCoordinator {
         return (reduced, overview, uniqueTexts(pointSource), uniqueTexts(decisionSource), topicAgenda)
     }
 
-    public func reprocessMinutes(meetingID: UUID, model: VidurModel) async throws {
-        let meeting = try fetchMeeting(meetingID)
-        let turns = savedTurns(for: meeting)
-        let previousAnalysis = meeting.offlineAnalysisData
-        guard meeting.status == .completed, !turns.isEmpty else {
-            throw OfflineError.unavailable("A saved transcript is required to reprocess minutes.")
-        }
-        let modelProfile = try requiredProfiles(model: model, speakersOnly: false)[2]
-        guard await models.readiness(modelProfile) == .ready else {
-            throw OfflineError.unavailable("Download or repair the Minutes & Vidur model in Settings, then try again.")
-        }
-        OfflineProcessingGate.begin()
-        defer { OfflineProcessingGate.end() }
-        let wake = ScreenWakeLock.shared.hold()
-        defer { wake.release() }
-        MinutesReprocessing.shared.begin(meetingID)
-        defer { MinutesReprocessing.shared.end(meetingID) }
-        // Drafts replace the saved minutes while the passes run; these are put back if the run does not finish.
-        let saved = SavedMinutes(meeting)
-        let drafts = ReprocessDrafts(lastWritten: previousAnalysis)
-        let started = Date()
-        let corrections = Self.unreviewedCorrections(from: previousAnalysis, segments: meeting.orderedTranscriptSegments)
-        let result: MeetingAnalysisCheckpoint
-        do {
-            result = try await reprocessor.reprocessTranscript(
-                meetingID: meetingID, turns: turns, meetingDate: meeting.scheduledStartTime ?? meeting.createdAt,
-                timezone: meeting.analysisTimezone ?? TimeZone.current.identifier, model: model,
-                participants: meeting.namedAttendees.map(\.name), agenda: meeting.agendaText,
-                corrections: corrections,
-                draftReady: { [weak self] draft, step in
-                    await self?.commitReprocessDraft(draft, step: step, meetingID: meetingID, turns: turns,
-                                                     drafts: drafts, started: started)
-                })
-            try Task.checkCancellation()
-        } catch {
-            restoreMinutes(saved, meetingID: meetingID, drafts: drafts)
-            throw error
-        }
-        let current = try fetchMeeting(meetingID)
-        // Only this run's own drafts may have changed the minutes; an edit by the person wins and stops the run.
-        guard current.status == .completed, current.offlineAnalysisData == drafts.lastWritten,
-              savedTurns(for: current) == turns else {
-            throw OfflineError.unavailable("The meeting changed while reprocessing. Open it again to retry.")
-        }
-        let fields = minutesFields(result, for: current)
-        let analysisData = try JSONEncoder().encode(fields.reduced.checkpoint)
-        let store = records
-        let previousRecord = store.record(for: meetingID)
-        var updatedRecord = previousRecord
-        if !previousRecord.deciderIDs.isEmpty {
-            // Deciders were attached to the decisions saved before the drafts, not to a draft's decisions.
-            updatedRecord.remapDeciders(oldDecisions: saved.decisions, newDecisions: fields.decisions)
-        }
-        let decidersChanged = updatedRecord.deciderIDs != previousRecord.deciderIDs
-        try context.save()
-        if decidersChanged { try store.update(meetingID) { $0.deciderIDs = updatedRecord.deciderIDs } }
-        applyMinutes(overview: fields.overview, points: fields.points, decisions: fields.decisions,
-                     analysisData: analysisData, to: current)
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            if decidersChanged { try? store.update(meetingID) { $0.deciderIDs = previousRecord.deciderIDs } }
-            restoreMinutes(saved, meetingID: meetingID, drafts: drafts)
-            throw error
-        }
-    }
-
-    /// Shows a reprocess draft in place of the saved minutes. Status and review state stay as they are; a draft
-    /// is skipped once the person changed the meeting, so their edit is never overwritten.
-    private func commitReprocessDraft(_ draft: MeetingAnalysisCheckpoint, step: MinutesDraftStep, meetingID: UUID,
-                                      turns: [AnalysisTurn], drafts: ReprocessDrafts, started: Date) {
-        ScreenWakeLock.shared.reassert()
-        guard !Task.isCancelled, let meeting = try? fetchMeeting(meetingID), meeting.status == .completed,
-              meeting.offlineAnalysisData == drafts.lastWritten, savedTurns(for: meeting) == turns else { return }
-        let fields = minutesFields(draft, for: meeting)
-        guard let analysisData = try? JSONEncoder().encode(fields.reduced.checkpoint) else { return }
-        writeMinutes(overview: fields.overview, points: fields.points, decisions: fields.decisions,
-                     analysisData: analysisData, to: meeting)
-        context.saveLogged("analysis.reprocessDraft")
-        drafts.lastWritten = analysisData
-        drafts.wroteAny = true
-        Logger(subsystem: AppLog.subsystem, category: "Analysis").notice(
-            "Reprocess draft step=\(step.rawValue, privacy: .public) after_ms=\(Int(Date().timeIntervalSince(started) * 1_000), privacy: .public)")
-    }
-
-    /// Puts back the minutes saved before a reprocess that did not finish, unless the person changed them since.
-    private func restoreMinutes(_ saved: SavedMinutes, meetingID: UUID, drafts: ReprocessDrafts) {
-        guard drafts.wroteAny, let meeting = try? fetchMeeting(meetingID),
-              meeting.offlineAnalysisData == drafts.lastWritten else { return }
-        meeting.offlineAnalysisData = saved.analysisData
-        if let summary = meeting.summary, !summary.isDeleted, summary.modelContext != nil {
-            if saved.hadSummary {
-                summary.executiveSummary = saved.overview
-                summary.keyPoints = saved.points
-                summary.keyDecisions = saved.decisions
-                summary.generatedAt = saved.generatedAt
-            } else {
-                meeting.summary = nil
-                context.delete(summary)
-            }
-        }
-        context.saveLogged("analysis.reprocessRestored")
-        drafts.lastWritten = saved.analysisData
-        drafts.wroteAny = false
-    }
-
-    private func savedTurns(for meeting: Meeting) -> [AnalysisTurn] {
-        return meeting.orderedTranscriptSegments.compactMap { segment -> AnalysisTurn? in
-            guard !segment.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-            return AnalysisTurn(id: segment.id.uuidString, text: segment.text, start: segment.startTime,
-                end: segment.endTime, speaker: segment.speaker?.recordingVoiceLabel ?? segment.speaker?.name)
-        }
-    }
-
     private func commitMinutes(_ result: MeetingAnalysisCheckpoint, to meeting: Meeting) throws {
         // Names the user gave attendees let the reducer attach an owner to requests
         // ("Parth, can you ...") and to first-person promises. Generic labels never count.
@@ -531,7 +356,7 @@ public final class AnalysisCoordinator {
         }
     }
 
-    private func applyMinutes(overview: String, points: [String], decisions: [String],
+    func applyMinutes(overview: String, points: [String], decisions: [String],
                               analysisData: Data, to meeting: Meeting) {
         writeMinutes(overview: overview, points: points, decisions: decisions, analysisData: analysisData, to: meeting)
         meeting.status = .completed
@@ -540,7 +365,7 @@ public final class AnalysisCoordinator {
     }
 
     /// Writes the minutes text and analysis without changing the meeting's status; drafts stop here.
-    private func writeMinutes(overview: String, points: [String], decisions: [String],
+    func writeMinutes(overview: String, points: [String], decisions: [String],
                               analysisData: Data, to meeting: Meeting) {
         // The existing summary is updated in place. Deleting it and attaching a new one in
         // the same change tripped a SwiftData assertion on launch-time repairs.
@@ -560,15 +385,11 @@ public final class AnalysisCoordinator {
 
     /// True when the agenda is one of the built-in template agendas the user never edited.
     private func isPlaceholderAgenda(_ agenda: String) -> Bool {
-        let key = normalizedAgendaKey(agenda)
-        for template in MeetingTemplateType.allCases where normalizedAgendaKey(template.defaultAgenda) == key {
+        let key = PlannedAgenda.normalized(agenda)
+        for template in MeetingTemplateType.allCases where PlannedAgenda.normalized(template.defaultAgenda) == key {
             return true
         }
         return false
-    }
-
-    private func normalizedAgendaKey(_ text: String) -> String {
-        text.lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
     }
 
     private func replaceTranscript(of meeting: Meeting, with turns: [AnalysisTurn]) {
@@ -578,14 +399,14 @@ public final class AnalysisCoordinator {
                                               store: records)
     }
 
-    private func fetchMeeting(_ id: UUID) throws -> Meeting {
+    func fetchMeeting(_ id: UUID) throws -> Meeting {
         var descriptor = FetchDescriptor<Meeting>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         guard let meeting = try context.fetch(descriptor).first else { throw MeetingError.meetingNotFound }
         return meeting
     }
 
-    private func requiredProfiles(model: VidurModel, speakersOnly: Bool) throws -> [ModelProfile] {
+    func requiredProfiles(model: VidurModel, speakersOnly: Bool) throws -> [ModelProfile] {
         let profiles = try profilesProvider()
         return try ["whisper-large", "diarization", model.rawValue]
             .prefix(speakersOnly ? 2 : 3).map { id in
@@ -649,36 +470,6 @@ public final class AnalysisCoordinator {
         var seen = Set<String>()
         return texts.filter { seen.insert($0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()).inserted }
     }
-}
-
-/// The minutes a meeting had before Reprocess Minutes started writing drafts.
-private struct SavedMinutes {
-    let hadSummary: Bool
-    let overview: String
-    let points: [String]
-    let decisions: [String]
-    let generatedAt: Date
-    let analysisData: Data?
-
-    @MainActor
-    init(_ meeting: Meeting) {
-        let summary = meeting.summary.flatMap { $0.isDeleted ? nil : $0 }
-        hadSummary = summary != nil
-        overview = summary?.executiveSummary ?? ""
-        points = summary?.keyPoints ?? []
-        decisions = summary?.keyDecisions ?? []
-        generatedAt = summary?.generatedAt ?? Date()
-        analysisData = meeting.offlineAnalysisData
-    }
-}
-
-/// What one reprocess run last wrote, so it can tell its own drafts from the person's edits.
-@MainActor
-private final class ReprocessDrafts {
-    var lastWritten: Data?
-    var wroteAny = false
-
-    init(lastWritten: Data?) { self.lastWritten = lastWritten }
 }
 
 /// The part of `AnalysisCoordinator` that the processing screen drives. Tests substitute a fake runner,

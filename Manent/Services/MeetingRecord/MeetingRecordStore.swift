@@ -233,8 +233,6 @@ public final class MeetingRecordStore {
 
     private func persist() throws {
         guard let fileURL else { return }
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let data = try JSONEncoder().encode(records)
-        try data.write(to: fileURL, options: .atomic)
+        try ProtectedJSONFile.write(records, to: fileURL)
     }
 }

@@ -16,7 +16,6 @@ public final class MeetingDetailViewModel {
     /// Set when a record edit made through this view model could not be saved. The view shows it and clears it.
     public var mutationError: String?
     public var meeting: Meeting?
-    public var selectedTab: MeetingDetailTab = .summary
     
     public var headerTitle: String {
         meeting?.title ?? "Meeting Detail"
@@ -52,21 +51,10 @@ public final class MeetingDetailViewModel {
         summary?.keyDecisions ?? []
     }
     
-    private var internalSegments: [TranscriptSegment]? = nil
-    
     public var transcriptSegments: [TranscriptSegment] {
-        get {
-            if let custom = internalSegments {
-                return custom
-            }
-            return meeting?.orderedTranscriptSegments ?? []
-        }
-        set {
-            internalSegments = newValue
-        }
+        meeting?.orderedTranscriptSegments ?? []
     }
     
-    public var filteredTranscriptSegments: [TranscriptSegment] = []
     public var activeSegmentId: UUID? = nil
 
     public var actionItems: [ActionItem] {
@@ -202,16 +190,6 @@ public final class MeetingDetailViewModel {
         }
     }
     
-    public func loadMeeting() {
-        if let meeting = meeting {
-            self.transcriptSegments = meeting.orderedTranscriptSegments
-        }
-    }
-    
-    public func selectTab(_ tab: MeetingDetailTab) {
-        selectedTab = tab
-    }
-    
     public func renameMeeting(newTitle: String) throws {
         let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let meeting, !title.isEmpty, meeting.title != title else { return }
@@ -273,9 +251,4 @@ public final class MeetingDetailViewModel {
         playbackService?.stop()
         _ = try await services.deletionCoordinator(modelContext: modelContext).deleteMeeting(meeting)
     }
-    
-    public func setPlaybackRate(_ rate: Float) {
-        self.playbackRate = rate
-    }
-    
 }

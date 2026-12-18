@@ -56,7 +56,7 @@ struct MoMDocumentScreen: View {
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

@@ -102,11 +102,6 @@ enum MinutesDiscussionWriter {
         "potential", "current", "currently", "regarding", "concerning", "approach", "including", "such", "more",
         "most", "less", "than", "between", "whether", "other", "another", "using", "used"
     ]
-    private static let calendarWords: Set<String> = [
-        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march",
-        "april", "may", "june", "july", "august", "september", "october", "november", "december", "today", "tomorrow",
-        "yesterday", "tonight", "week", "month", "year"
-    ]
     private static let commonCapitalized: Set<String> = ["the", "a", "an", "it", "they", "this", "there", "both", "all"]
 
     private static func stem(_ word: String) -> String {
@@ -153,7 +148,7 @@ enum MinutesDiscussionWriter {
                 guard source.contains(lower) else { return false }
                 continue
             }
-            if calendarWords.contains(lower), !source.contains(lower) { return false }
+            if WordLists.calendarWords.contains(lower), !source.contains(lower) { return false }
             if personWords.contains(lower) {
                 // A person named in the point spoke a cited line or is named in one.
                 guard speakerWords.contains(lower) || source.contains(lower) else { return false }

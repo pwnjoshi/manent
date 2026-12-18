@@ -287,6 +287,6 @@ struct RecordNoticeBanner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Theme.Colors.manentAccent.opacity(0.1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Theme.Colors.manentAccent.opacity(0.1), in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
     }
 }

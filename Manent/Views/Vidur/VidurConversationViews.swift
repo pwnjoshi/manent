@@ -92,7 +92,7 @@ struct VidurEmptyState: View {
                             if offset < suggestions.count - 1 { Divider().padding(.leading, 52) }
                         }
                     }
-                    .background(VidurStyle.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(VidurStyle.surface, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
                 }
             }
             if !recent.isEmpty {
@@ -107,7 +107,7 @@ struct VidurEmptyState: View {
                             if offset < recent.count - 1 { Divider().padding(.leading, 52) }
                         }
                     }
-                    .background(VidurStyle.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(VidurStyle.surface, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
                 }
             }
             Text("Vidur runs on this iPhone and uses a small on-device model. It relies on your saved minutes and transcripts, and tells you when it can\u{2019}t find something. Your meetings never leave your phone.")
@@ -147,7 +147,7 @@ struct VidurEmptyState: View {
             LinearGradient(
                 colors: [VidurStyle.accent.opacity(0.14), Color.cyan.opacity(0.12)],
                 startPoint: .leading, endPoint: .trailing),
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

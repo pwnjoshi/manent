@@ -170,7 +170,7 @@ struct VidurAssistantMessage: View {
         .padding(hasSources ? 16 : 0)
         .background {
             if hasSources {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(VidurStyle.surface)
+                RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous).fill(VidurStyle.surface)
             }
         }
     }
@@ -206,7 +206,7 @@ struct VidurAssistantMessage: View {
                     .buttonStyle(.plain)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(VidurStyle.surface))
+            .background(RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous).fill(VidurStyle.surface))
         }
     }
 

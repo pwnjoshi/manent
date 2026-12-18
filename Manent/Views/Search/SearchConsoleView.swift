@@ -117,7 +117,7 @@ public struct SearchConsoleView: View {
                                 if index < viewModel.recentSearches.count - 1 { Divider().padding(.leading, 59) }
                             }
                         }
-                        .background(.background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
@@ -129,7 +129,7 @@ public struct SearchConsoleView: View {
                         Divider().padding(.leading, 59)
                         suggestionRow("Mentions of Finance", "In transcripts", scope: .transcripts, query: "Finance", icon: "doc.text.fill", tint: Color.teal)
                     }
-                    .background(.background, in: RoundedRectangle(cornerRadius: 24))
+                    .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl))
                 }
             }
             .padding(16)

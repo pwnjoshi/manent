@@ -300,7 +300,7 @@ final class ActionItemsViewModelTests: XCTestCase {
     /// Tier 1: Feature 50 - Validates synced status badge updates on completion.
     func test_tier1_feature50_syncStatusBadgeUpdatesOnCompletion() async throws {
         sut.loadActionItems()
-        _ = try await sut.syncPendingToAppleReminders()
+        try await sut.syncAllToAppleReminders()
         
         let pending = sut.allActionItems.filter({ !$0.isCompleted })
         for item in pending {
@@ -310,8 +310,9 @@ final class ActionItemsViewModelTests: XCTestCase {
     
     /// Tier 1: Feature 50 - Validates created reminder list name is "Manent".
     func test_tier1_feature50_remindersListNameIsManent() async throws {
-        _ = try await sut.syncPendingToAppleReminders()
-        XCTAssertEqual(mockRemindersSyncService.targetReminderListName, "Manent")
+        sut.loadActionItems()
+        try await sut.syncAllToAppleReminders()
+        XCTAssertEqual(mockRemindersSyncService.lastSyncedListTitle, Brand.remindersListName)
     }
     
     // MARK: - Tier 1: Feature 54 (Cross-Meeting Action Console)
@@ -472,53 +473,6 @@ final class ActionItemsViewModelTests: XCTestCase {
         
         XCTAssertFalse(sut.isShowingActionItemSheet)
         XCTAssertEqual(sut.allActionItems.count, countBefore)
-    }
-    
-    // MARK: - Tier 2: Boundary & Corner Cases (Feature 50: Reminders Error Fallbacks)
-    
-    /// Tier 2: Feature 50 - Validates reminders permission denied displays instructional primer.
-    func test_tier2_feature50_remindersPermissionDeniedShowsPrimer() async throws {
-        mockRemindersSyncService.isAuthorized = false
-        sut.loadActionItems()
-        
-        let count = try await sut.syncPendingToAppleReminders()
-        
-        XCTAssertEqual(count, 0)
-        XCTAssertTrue(sut.isShowingRemindersPermissionAlert)
-        XCTAssertEqual(sut.remindersAlertMessage, "Reminders access is required to sync action items.")
-    }
-    
-    /// Tier 2: Feature 50 - Validates syncing with zero pending tasks presents "Nothing to sync" banner.
-    func test_tier2_feature50_syncZeroTasksAlertsNothingToSync() async throws {
-        clearActionItems()
-        sut.loadActionItems()
-        
-        let count = try await sut.syncPendingToAppleReminders()
-        
-        XCTAssertEqual(count, 0)
-        XCTAssertTrue(sut.isShowingNothingToSyncBanner)
-    }
-    
-    /// Tier 2: Feature 50 - Validates repeated sync requests prevent creating duplicate reminders.
-    func test_tier2_feature50_duplicateSyncPreventionAvoidsDoubleEntries() async throws {
-        sut.loadActionItems()
-        
-        let firstSyncCount = try await sut.syncPendingToAppleReminders()
-        XCTAssertEqual(firstSyncCount, 2)
-        
-        // Immediate second sync should sync 0 because both are already synced
-        let secondSyncCount = try await sut.syncPendingToAppleReminders()
-        XCTAssertEqual(secondSyncCount, 0)
-    }
-    
-    /// Tier 2: Feature 50 - Validates offline sync queues items into local sync queue.
-    func test_tier2_feature50_offlineRemindersSyncQueuesForReconnection() async throws {
-        mockRemindersSyncService.isOnline = false
-        sut.loadActionItems()
-        
-        _ = try await sut.syncPendingToAppleReminders()
-        
-        XCTAssertEqual(sut.pendingOfflineSyncCount, 2)
     }
     
     // MARK: - Tier 2: Boundary & Corner Cases (Feature 54: Scale & Navigation Deep Links)

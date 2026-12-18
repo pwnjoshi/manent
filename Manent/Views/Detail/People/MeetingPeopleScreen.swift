@@ -151,7 +151,7 @@ struct MeetingPeopleScreen: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .background(Theme.Colors.manentAccent.opacity(0.09),
-                        in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -202,7 +202,7 @@ struct MeetingPeopleScreen: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 

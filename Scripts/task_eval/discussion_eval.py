@@ -23,7 +23,7 @@ WORK = os.path.join(ROOT, "build", "discussion_eval")
 
 
 def system_prompt():
-    source = open(os.path.join(ENGINE, "LocalLanguageModel.swift"), encoding="utf-8").read()
+    source = open(os.path.join(ENGINE, "Model", "LocalLanguageModel.swift"), encoding="utf-8").read()
     body = source[source.index("func writeDiscussion"):]
     literal = body[body.index('"""') + 3:]
     literal = literal[:literal.index("<|im_end|>")]

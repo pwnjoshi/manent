@@ -78,16 +78,8 @@ extension MeetingDetailViewModel {
         startPlayback()
     }
     
-    public func clampZoomScale(_ scale: CGFloat) -> CGFloat {
-        max(1.0, min(5.0, scale))
-    }
-    
     public func formatTimestamp(_ time: TimeInterval) -> String {
         Formatters.clock(time, padHours: true, alwaysShowHours: totalDuration >= 3600)
-    }
-    
-    public func renderMarkdownSummary(_ text: String) -> String {
-        text.replacingOccurrences(of: "**", with: "")
     }
     
     public func generateEmailDraft() -> EmailDraft {

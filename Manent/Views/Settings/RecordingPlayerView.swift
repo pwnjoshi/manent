@@ -168,7 +168,7 @@ struct RecordingPlayerView: View {
             .font(.subheadline)
         }
         .padding(16)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact))
     }
 
     /// File size and where the recording is kept.
@@ -181,7 +181,7 @@ struct RecordingPlayerView: View {
                 .padding(.vertical, 12)
         }
         .padding(.horizontal, 16)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact))
     }
 
     private var openMeetingButton: some View {

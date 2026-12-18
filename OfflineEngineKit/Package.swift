@@ -16,7 +16,12 @@ let package = Package(
         .target(name: "OfflineEngineKit", dependencies: [
             .product(name: "WhisperKit", package: "argmax-oss-swift"),
             .product(name: "FluidAudio", package: "FluidAudio"), "llama"
-        ], resources: [.process("Resources")], swiftSettings: [.swiftLanguageMode(.v5)]),
+        ], resources: [.process("Resources")], swiftSettings: [
+            .swiftLanguageMode(.v5),
+            // Complete concurrency checking, reported as warnings while the package stays in Swift 5 mode,
+            // so data-race risks show in every build before the switch to Swift 6.
+            .enableUpcomingFeature("StrictConcurrency"),
+        ]),
         .testTarget(name: "OfflineEngineKitTests", dependencies: ["OfflineEngineKit"]),
     ]
 )

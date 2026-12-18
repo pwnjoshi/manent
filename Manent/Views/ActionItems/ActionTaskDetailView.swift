@@ -88,7 +88,7 @@ struct ActionTaskDetailView: View {
                     Text("Delete Action")
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                         .padding(.horizontal, 16)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
                 }
             }
             .padding(.horizontal, 16)

@@ -16,24 +16,21 @@ public struct MeetingDetailView: View {
     private var recordStore: MeetingRecordStore { services.records }
     private var reviewStore: ReviewStateStore { services.reviewStates }
 
-    @State private var showRenameAlert: Bool = false
+    @State private var showsRenameAlert: Bool = false
     @State private var renameText: String = ""
-    @State private var showExportSheet: Bool = false
+    @State private var showsExportSheet: Bool = false
     @State private var startSharing = false
-    @State private var showKeepPrivate = false
-    @State private var showAskAISheet: Bool = false
-    @State private var showReprocessConfirmation = false
+    @State private var showsKeepPrivate = false
+    @State private var showsVidur: Bool = false
+    @State private var showsReprocessConfirmation = false
     @State private var isReprocessing = false
-    @State private var showReprocessSuccess = false
-    @State private var showDeleteConfirmation = false
+    @State private var showsReprocessSuccess = false
+    @State private var showsDeleteConfirmation = false
     @State private var actionError: String?
-    @State private var showPeople = false
-    @State private var showCorrection = false
+    @State private var showsPeople = false
     /// Set by Send Correction; the Send sheet opens once the correction sheet has finished closing.
     @State private var shareAfterCorrection = false
-    @State private var showsMoMEditor = false
     @State private var followUpDraft: MeetingSetupViewModel?
-    @State private var showFollowUp = false
     @State private var recordSection: RecordSection = .minutes
     @State private var transcriptRoute: TranscriptRoute?
     @State private var showsStudio = false
@@ -43,16 +40,21 @@ public struct MeetingDetailView: View {
     @State private var showsReviewChecklist = false
     @State private var externalShare: MinutesShareRequest?
     @State private var showsPDFPreview = false
-    @State private var showsSavedMinutesEditor = false
-    @State private var showKeepDraft = false
-    @State private var showDetails = false
+    @State private var showsKeepDraft = false
     @State private var showsMoM = false
-    @State private var showNameSpeakers = false
+    /// The one sheet the record page has open: details, voices, correction, the minutes editors or follow-up.
+    @State private var presentedSheet: DetailSheet?
     /// Presentations waiting for the sheet or page in front of them to finish closing.
     @State private var opensSavedMinutesEditorAfterMoMEditor = false
     @State private var sharesAfterLeavingFormalMinutes = false
     @State private var externalShareAfterExportSheet: MinutesShareRequest?
     @Query(sort: \Meeting.createdAt) private var allMeetings: [Meeting]
+
+    /// Sheets presented through `presentedSheet`.
+    private enum DetailSheet: String, Identifiable {
+        case details, nameSpeakers, correction, momEditor, savedMinutesEditor, followUp
+        var id: String { rawValue }
+    }
 
     public init(viewModel: MeetingDetailViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -143,9 +145,9 @@ public struct MeetingDetailView: View {
                     userName: settings.userProfile?.name,
                     onRename: {
                         renameText = viewModel.headerTitle
-                        showRenameAlert = true
+                        showsRenameAlert = true
                     },
-                    onEdit: { showsMoMEditor = true },
+                    onEdit: { presentedSheet = .momEditor },
                     onOpenMeeting: { id in router.navigate(to: .meetingDetail(id: id), in: .home) },
                     onScheduleNext: { beginFollowUp(for: meeting) },
                     onOpenStudio: { showsStudio = true }
@@ -167,31 +169,18 @@ public struct MeetingDetailView: View {
                 }
             }
         }
-        .alert("Keep Minutes Private?", isPresented: $showKeepPrivate) {
+        .alert("Keep Minutes Private?", isPresented: $showsKeepPrivate) {
             Button("Cancel", role: .cancel) {}
             Button("Keep Private") { keepMinutesPrivate() }
         } message: {
             Text("The finalized record stays on this iPhone. No minutes or task notifications will be sent.")
         }
-        .alert("Continue Without Sharing?", isPresented: $showKeepDraft) {
+        .alert("Continue Without Sharing?", isPresented: $showsKeepDraft) {
             Button("Review and Finalize") { showsReviewChecklist = true }
             Button("Keep as Draft") { keepMinutesPrivate() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("No minutes or task notifications will be sent. Review and finalize the minutes first, or keep them on this iPhone as a draft.")
-        }
-        .sheet(isPresented: $showDetails) {
-            if let meeting = viewModel.meeting {
-                MeetingDetailsSheet(meeting: meeting)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-            }
-        }
-        .sheet(isPresented: $showNameSpeakers) {
-            if let meeting = viewModel.meeting {
-                NameSpeakersView(meeting: meeting)
-                    .presentationDragIndicator(.visible)
-            }
         }
     }
 
@@ -207,11 +196,11 @@ public struct MeetingDetailView: View {
         .onDisappear { viewModel.stopPlayback() }
         .modifier(ReprocessMinutesFeedback(
             isReprocessing: isReprocessing,
-            showConfirmation: $showReprocessConfirmation,
-            showSuccess: $showReprocessSuccess,
+            showConfirmation: $showsReprocessConfirmation,
+            showSuccess: $showsReprocessSuccess,
             onConfirm: reprocessMinutes
         ))
-        .alert("Delete meeting?", isPresented: $showDeleteConfirmation) {
+        .alert("Delete meeting?", isPresented: $showsDeleteConfirmation) {
             Button("Delete", role: .destructive) {
                 Task { @MainActor in
                     do { try await viewModel.deleteMeeting(); dismiss() }
@@ -262,7 +251,7 @@ public struct MeetingDetailView: View {
         .safeAreaInset(edge: .bottom) { bottomBar }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Vidur", systemImage: "sparkles") { showAskAISheet = true }
+                Button("Vidur", systemImage: "sparkles") { showsVidur = true }
                     .labelStyle(.iconOnly)
             }
             if hasMinutes {
@@ -294,58 +283,25 @@ public struct MeetingDetailView: View {
                                                             logo: UIImage(named: "ManentLogo"))
             }
         ))
-        .sheet(isPresented: $showCorrection, onDismiss: {
-            guard shareAfterCorrection else { return }
-            shareAfterCorrection = false
-            startSharing = true
-        }) {
-            if let meeting = viewModel.meeting {
-                MinutesCorrectionSheet(meeting: meeting, userName: settings.userProfile?.name) { shareAfterCorrection = true }
-            }
+        .sheet(item: $presentedSheet, onDismiss: { sheetDismissed() }) { sheet in
+            sheetContent(sheet)
         }
-        .navigationDestination(isPresented: $showPeople) {
+        .navigationDestination(isPresented: $showsPeople) {
             if let meeting = viewModel.meeting {
                 MeetingPeopleScreen(meeting: meeting)
                     .onAppear { viewModel.stopPlayback() }
             }
         }
-        .sheet(isPresented: $showsMoMEditor, onDismiss: {
-            guard opensSavedMinutesEditorAfterMoMEditor else { return }
-            opensSavedMinutesEditorAfterMoMEditor = false
-            showsSavedMinutesEditor = true
-        }) {
-            if let meeting = viewModel.meeting, let document = momDocument() {
-                MoMEditMinutesSheet(meeting: meeting, document: document) {
-                    // The sheet dismisses itself; the saved-minutes editor opens from onDismiss.
-                    opensSavedMinutesEditorAfterMoMEditor = true
-                }
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-            }
-        }
-        .sheet(isPresented: $showsSavedMinutesEditor) {
-            if let summary = viewModel.summary, let meeting = viewModel.meeting {
-                EditSavedMinutesSheet(meeting: meeting, summary: summary)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-            }
-        }
-        .sheet(isPresented: $showFollowUp, onDismiss: { followUpDraft = nil }) {
-            if let followUpDraft {
-                ScheduleMeetingView(viewModel: followUpDraft)
-                    .presentationDragIndicator(.visible)
-            }
-        }
         .modifier(MeetingDetailSheetsModifier(
             viewModel: viewModel,
-            showExportSheet: $showExportSheet,
-            showAskAISheet: $showAskAISheet,
-            showRenameAlert: $showRenameAlert,
+            showExportSheet: $showsExportSheet,
+            showAskAISheet: $showsVidur,
+            showRenameAlert: $showsRenameAlert,
             renameText: $renameText,
             onRenameError: { actionError = $0.localizedDescription },
             onShareFile: { url in
                 externalShareAfterExportSheet = MinutesShareRequest(fileURL: url, text: viewModel.exportPlainText())
-                showExportSheet = false
+                showsExportSheet = false
             },
             onExportSheetDismissed: {
                 guard let request = externalShareAfterExportSheet else { return }
@@ -356,21 +312,76 @@ public struct MeetingDetailView: View {
     }
 
 
+    /// Content of the sheet in `presentedSheet`.
+    @ViewBuilder
+    private func sheetContent(_ sheet: DetailSheet) -> some View {
+        switch sheet {
+        case .details:
+            if let meeting = viewModel.meeting {
+                MeetingDetailsSheet(meeting: meeting)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
+        case .nameSpeakers:
+            if let meeting = viewModel.meeting {
+                NameSpeakersView(meeting: meeting)
+                    .presentationDragIndicator(.visible)
+            }
+        case .correction:
+            if let meeting = viewModel.meeting {
+                MinutesCorrectionSheet(meeting: meeting, userName: settings.userProfile?.name) { shareAfterCorrection = true }
+            }
+        case .momEditor:
+            if let meeting = viewModel.meeting, let document = momDocument() {
+                MoMEditMinutesSheet(meeting: meeting, document: document) {
+                    // The sheet dismisses itself; the saved-minutes editor opens from sheetDismissed().
+                    opensSavedMinutesEditorAfterMoMEditor = true
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+            }
+        case .savedMinutesEditor:
+            if let summary = viewModel.summary, let meeting = viewModel.meeting {
+                EditSavedMinutesSheet(meeting: meeting, summary: summary)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
+        case .followUp:
+            if let followUpDraft {
+                ScheduleMeetingView(viewModel: followUpDraft)
+                    .presentationDragIndicator(.visible)
+            }
+        }
+    }
+
+    /// Runs after any `presentedSheet` sheet has finished closing: starts what the closed sheet asked for next.
+    private func sheetDismissed() {
+        followUpDraft = nil
+        if shareAfterCorrection {
+            // Send Correction: the Send sheet opens once the correction sheet is gone.
+            shareAfterCorrection = false
+            startSharing = true
+        } else if opensSavedMinutesEditorAfterMoMEditor {
+            opensSavedMinutesEditorAfterMoMEditor = false
+            presentedSheet = .savedMinutesEditor
+        }
+    }
+
     // MARK: - Meeting options
 
     /// The More menu: details, transcript, edit, formal minutes, then delete.
     private var optionsMenu: some View {
         Menu {
-            Button("Meeting Details", systemImage: "info.circle") { showDetails = true }
+            Button("Meeting Details", systemImage: "info.circle") { presentedSheet = .details }
             Button("Show Transcript", systemImage: "doc.text") { openTranscript() }
             if viewModel.meeting?.status == .completed {
-                Button("Reprocess Minutes", systemImage: "arrow.clockwise") { showReprocessConfirmation = true }
+                Button("Reprocess Minutes", systemImage: "arrow.clockwise") { showsReprocessConfirmation = true }
                     .disabled(!viewModel.transcriptSegments.contains {
                         !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     })
             }
             if hasMinutes {
-                Button("Edit Minutes", systemImage: "pencil") { showsSavedMinutesEditor = true }
+                Button("Edit Minutes", systemImage: "pencil") { presentedSheet = .savedMinutesEditor }
                 Button("Formal Minutes (MoM)", systemImage: "doc.richtext") { showsMoM = true }
                 if !isFinalized {
                     Button("Review and Finalize", systemImage: "checkmark.seal") { showsReviewChecklist = true }
@@ -378,7 +389,7 @@ public struct MeetingDetailView: View {
                 Menu("More", systemImage: "ellipsis.circle") {
                     Button("Change Format", systemImage: "list.bullet") { showsStudio = true }
                     Button("Preview PDF", systemImage: "doc.richtext") { showsPDFPreview = true }
-                    Button("Export Minutes", systemImage: "square.and.arrow.up.on.square") { showExportSheet = true }
+                    Button("Export Minutes", systemImage: "square.and.arrow.up.on.square") { showsExportSheet = true }
                     Button("Submit for Approval", systemImage: "person.badge.shield.checkmark") { showsApproval = true }
                     if viewModel.meeting?.seriesID != nil {
                         Button("Compare Series", systemImage: "chart.line.uptrend.xyaxis") { showsSeriesComparison = true }
@@ -389,7 +400,7 @@ public struct MeetingDetailView: View {
                 }
             }
             Divider()
-            Button("Delete Meeting", systemImage: "trash", role: .destructive) { showDeleteConfirmation = true }
+            Button("Delete Meeting", systemImage: "trash", role: .destructive) { showsDeleteConfirmation = true }
         } label: {
             Label("More", systemImage: "ellipsis").labelStyle(.iconOnly)
         }
@@ -414,7 +425,7 @@ public struct MeetingDetailView: View {
             defer { isReprocessing = false }
             do {
                 try await services.analysisCoordinator(context: modelContext).reprocessMinutes(meetingID: id, model: VidurModel.selected)
-                showReprocessSuccess = true
+                showsReprocessSuccess = true
             } catch {
                 actionError = error.localizedDescription
             }
@@ -446,7 +457,7 @@ public struct MeetingDetailView: View {
 
     private func beginFollowUp(for meeting: Meeting) {
         followUpDraft = MinutesFollowUpDraft.make(from: meeting, modelContext: modelContext, services: services)
-        showFollowUp = true
+        presentedSheet = .followUp
     }
 
     private func keepMinutesPrivate() {
@@ -496,7 +507,7 @@ public struct MeetingDetailView: View {
                     }
                     if !keptPrivate {
                         Button("Continue Without Sharing") {
-                            if isFinalized { showKeepPrivate = true } else { showKeepDraft = true }
+                            if isFinalized { showsKeepPrivate = true } else { showsKeepDraft = true }
                         }
                         .frame(minHeight: 44)
                     }
@@ -525,13 +536,13 @@ public struct MeetingDetailView: View {
                     unnamedVoiceCount: unnamedVoiceCount,
                     correctionCount: correctionCount,
                     outdatedRecipientCount: outdatedRecipientCount,
-                    onSendCorrection: { showCorrection = true },
+                    onSendCorrection: { presentedSheet = .correction },
                     onRename: {
                         renameText = viewModel.headerTitle
-                        showRenameAlert = true
+                        showsRenameAlert = true
                     },
-                    onOpenPeople: { showPeople = true },
-                    onNameVoices: { showNameSpeakers = true },
+                    onOpenPeople: { showsPeople = true },
+                    onNameVoices: { presentedSheet = .nameSpeakers },
                     onReview: { recordSection = .actions },
                     onError: { actionError = $0 }
                 )
@@ -582,7 +593,7 @@ public struct MeetingDetailView: View {
                     case .minutes:
                         if let meeting = viewModel.meeting {
                             MeetingMinutesView(meeting: meeting, viewModel: viewModel,
-                                               onOpenPeople: { showPeople = true }, onOpenTranscript: openTranscript)
+                                               onOpenPeople: { showsPeople = true }, onOpenTranscript: openTranscript)
                         }
                     }
                 }

@@ -126,7 +126,7 @@ struct PrepAgendaEditor: View {
             }
             addButton
         }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
         .onPreferenceChange(AgendaRowHeightKey.self) { rowHeights = $0 }
         .onAppear { loadIfNeeded() }
         .onChange(of: text) { _, newValue in reloadIfChangedElsewhere(newValue) }

@@ -1,7 +1,8 @@
 import Foundation
 @testable import Manent
 
-public final class MockExportService: ExportServiceProtocol, @unchecked Sendable {
+@MainActor
+public final class MockExportService: ExportServiceProtocol {
     public var mockPDFData: Data
     public var mockMarkdown: String
     public var mockPlainText: String

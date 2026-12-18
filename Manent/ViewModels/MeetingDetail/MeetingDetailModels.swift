@@ -3,23 +3,6 @@ import SwiftData
 import Observation
 import OfflineEngineKit
 
-/// Segmented tabs available on the meeting detail screen
-public enum MeetingDetailTab: String, CaseIterable, Sendable {
-    case summary = "summary"
-    case transcript = "transcript"
-    case actionItems = "actionItems"
-    case notesMedia = "notesMedia"
-    
-    public var title: String {
-        switch self {
-        case .summary: return "Summary"
-        case .transcript: return "Transcript"
-        case .actionItems: return "Action Items"
-        case .notesMedia: return "Notes & Media"
-        }
-    }
-}
-
 /// Toolbar actions menu options on the meeting detail screen
 public enum MeetingDetailAction: String, CaseIterable, Sendable {
     case exportMinutes = "exportMinutes"

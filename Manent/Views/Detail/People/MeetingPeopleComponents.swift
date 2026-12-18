@@ -19,13 +19,8 @@ struct MeetingPersonRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(initials)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.7)
-                .frame(width: 32, height: 32)
-                .background(Color(hex: colorHex), in: Circle())
-                .accessibilityHidden(true)
+            InitialsAvatar(initials: initials, colorHex: colorHex, size: 32,
+                           lettering: .font(.footnote.weight(.semibold)), minimumScaleFactor: 0.7)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(.body)

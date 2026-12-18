@@ -1,8 +1,10 @@
 import SwiftUI
 import SwiftData
 
-/// The only UUID-to-screen resolver. Call sites open a meeting ID and this
+/// Resolves a meeting ID to its screen. Navigation opens a meeting ID and this
 /// container derives the canonical destination from persisted meeting content.
+/// The processing screen is the exception: it already holds the meeting and pushes
+/// `MeetingDetailView` itself once minutes are ready.
 @MainActor
 public struct MeetingDetailContainerView: View {
     @Environment(\.modelContext) private var modelContext

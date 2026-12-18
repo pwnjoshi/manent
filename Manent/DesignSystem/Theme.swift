@@ -18,20 +18,22 @@ public enum Theme {
         /// Green for shared minutes and agreed decisions in the meeting record.
         public static let recordGreen = Color(red: 0.13, green: 0.55, blue: 0.24)
 
-        /// Primary brand slate dark forest green (#1E2E28)
-        public static let primarySlate = Color(hex: 0x1E2E28)
+        /// Primary brand slate dark forest green (#1E2E28). In Dark Mode it lifts to a lighter
+        /// forest green (#4A7A68) so filled buttons and slate text stay visible on black.
+        public static let primarySlate = adaptive(light: 0x1E2E28, dark: 0x4A7A68)
         
         /// Warm amber for meeting setup, warnings, and starred items (#F59E0B)
         public static let warmAmber = Color(hex: 0xF59E0B)
         
-        /// Soft amber fill for cards and badges (#FEF3C7)
-        public static let warmAmberLight = Color(hex: 0xFEF3C7)
+        /// Soft amber fill for cards and badges (#FEF3C7); a deep amber (#3D2C0B) in Dark Mode.
+        public static let warmAmberLight = adaptive(light: 0xFEF3C7, dark: 0x3D2C0B)
         
         /// Live blue for streaming audio and speech transcription (#3B82F6)
         public static let liveBlue = Color(hex: 0x3B82F6)
         
-        /// Light sky blue fill for audio cards and streaming backgrounds (#E0F2FE)
-        public static let liveBlueLight = Color(hex: 0xE0F2FE)
+        /// Light sky blue fill for audio cards and streaming backgrounds (#E0F2FE); a deep navy
+        /// (#0D2740) in Dark Mode.
+        public static let liveBlueLight = adaptive(light: 0xE0F2FE, dark: 0x0D2740)
         
         /// AI purple for intelligence summaries, decisions, and Ask AI (#8B5CF6)
         public static let aiPurple = Color(hex: 0x8B5CF6)
@@ -48,8 +50,8 @@ public enum Theme {
         /// Darker emerald accent (#059669)
         public static let mintGreenDark = Color(hex: 0x059669)
         
-        /// Light sage fill for completed badges (#D1FAE5)
-        public static let mintGreenLight = Color(hex: 0xD1FAE5)
+        /// Light sage fill for completed badges (#D1FAE5); a deep green (#0B3326) in Dark Mode.
+        public static let mintGreenLight = adaptive(light: 0xD1FAE5, dark: 0x0B3326)
         
         /// Coral red for active recording stop and destructive actions (#EF4444)
         public static let coralRed = Color(hex: 0xEF4444)
@@ -57,8 +59,9 @@ public enum Theme {
         /// Deep crimson accent (#DC2626)
         public static let coralRedDark = Color(hex: 0xDC2626)
         
-        /// Light pink/coral fill for recording HUD and discard alerts (#FEE2E2)
-        public static let coralRedLight = Color(hex: 0xFEE2E2)
+        /// Light pink/coral fill for recording HUD and discard alerts (#FEE2E2); a deep red
+        /// (#421718) in Dark Mode.
+        public static let coralRedLight = adaptive(light: 0xFEE2E2, dark: 0x421718)
         
         // MARK: - Adaptive Surfaces
         public static var background: Color {
@@ -89,6 +92,23 @@ public enum Theme {
         public static var textTertiary: Color {
             Color(uiColor: .tertiaryLabel)
         }
+
+        /// A colour that resolves to `light` in Light Mode and `dark` in Dark Mode (both 0xRRGGBB, sRGB).
+        static func adaptive(light: UInt32, dark: UInt32) -> Color {
+            Color(uiColor: UIColor { traits in
+                UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
+            })
+        }
+    }
+}
+
+extension UIColor {
+    /// sRGB colour from a 0xRRGGBB value, matching `Color(hex:)`.
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat((hex & 0xFF0000) >> 16) / 255.0,
+                  green: CGFloat((hex & 0x00FF00) >> 8) / 255.0,
+                  blue: CGFloat(hex & 0x0000FF) / 255.0,
+                  alpha: 1)
     }
 }
 

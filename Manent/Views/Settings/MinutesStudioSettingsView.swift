@@ -49,7 +49,7 @@ struct MinutesStudioSettingsView: View {
                             if template.id != studio.templates.last?.id { Divider().padding(.leading, 16) }
                         }
                     }
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
                 }
                 Text("Sections in \(selectedBuiltIn.title)").font(.footnote).foregroundStyle(.secondary).textCase(.uppercase)
                 VStack(spacing: 0) {
@@ -65,7 +65,7 @@ struct MinutesStudioSettingsView: View {
                         if section != sections.last { Divider().padding(.leading, 48) }
                     }
                 }
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
                 Text("Choose a template, letterhead and sections for each meeting from its Minutes Studio. Letterheads are managed under Letterhead and Logo.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -110,9 +110,9 @@ struct MinutesStudioSettingsView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous)
                 .stroke(isSelected ? Theme.Colors.manentAccent : Color.clear, lineWidth: 1.5)
         )
     }

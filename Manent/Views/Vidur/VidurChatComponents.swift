@@ -23,12 +23,9 @@ struct VidurAvatar: View {
     }
 
     var body: some View {
-        Text(initials)
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(width: 26, height: 26)
-            .background(VidurStyle.avatarColors[abs(colorIndex) % VidurStyle.avatarColors.count], in: Circle())
-            .accessibilityHidden(true)
+        InitialsAvatar(initials: initials,
+                       fill: VidurStyle.avatarColors[abs(colorIndex) % VidurStyle.avatarColors.count],
+                       size: 26, lettering: .font(.caption2.weight(.semibold)))
     }
 }
 

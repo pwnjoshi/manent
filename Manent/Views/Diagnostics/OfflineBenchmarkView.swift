@@ -447,9 +447,9 @@ struct OfflineBenchmarkView: View {
     private func begin(_ work: @escaping @MainActor () async throws -> Void) {
         guard !busy else { return }
         busy = true; progress = 0; output = ""; lastResult = nil
-        UIApplication.shared.isIdleTimerDisabled = true
+        let wakeHold = ScreenWakeLock.shared.hold()
         operation = Task { @MainActor in
-            defer { busy = false; UIApplication.shared.isIdleTimerDisabled = false }
+            defer { busy = false; wakeHold.release() }
             do { try await work() }
             catch is CancellationError {
                 status = "Cancelled. Downloaded model files can be reused on retry."

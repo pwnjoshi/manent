@@ -46,8 +46,8 @@ enum DueDateResolver {
         }
         if keySet.contains("eow") || (keySet.contains("end") && keySet.contains("week")) {
             let current = calendar.component(.weekday, from: today)
-            var delta = (6 - current + 7) % 7
-            if delta == 0 && current != 6 { delta = 7 }
+            // Friday is weekday 6; on a Friday the end of the week is today.
+            let delta = (6 - current + 7) % 7
             return shifted(today, days: delta, calendar: calendar)
         }
         if keySet.contains("hafte") || (keySet.contains("next") && keySet.contains("week")) {
@@ -66,13 +66,10 @@ enum DueDateResolver {
 
     private static func dayNumber(_ key: String) -> Int? {
         var digits = key
-        var hadSuffix = false
         for suffix in ["st", "nd", "rd", "th"] where digits.hasSuffix(suffix) && digits.count > 2 {
             digits = String(digits.dropLast(2))
-            hadSuffix = true
             break
         }
-        _ = hadSuffix
         guard let value = Int(digits), value >= 1, value <= 31 else { return nil }
         return value
     }

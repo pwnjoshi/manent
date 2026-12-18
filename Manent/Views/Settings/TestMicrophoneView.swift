@@ -156,7 +156,7 @@ struct TestMicrophoneView: View {
                 .multilineTextAlignment(.center)
                 .padding(20)
                 .frame(maxWidth: .infinity)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
             meterCard
             controls
             statusLine
@@ -188,7 +188,7 @@ struct TestMicrophoneView: View {
             .accessibilityHidden(true)
         }
         .padding(16)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 

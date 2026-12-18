@@ -73,7 +73,7 @@ struct MinutesDocumentCardView: View {
         .foregroundStyle(.black)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.white, in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 }

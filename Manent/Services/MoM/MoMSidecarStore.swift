@@ -123,9 +123,6 @@ final class MoMSidecarStore {
 
     private func persist() throws {
         guard let fileURL else { return }
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let data = try JSONEncoder().encode(records)
-        // Readable after the first unlock, like the other meeting files, so background processing can open it.
-        try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try ProtectedJSONFile.write(records, to: fileURL)
     }
 }

@@ -53,7 +53,7 @@ public struct MinutesReviewChecklistView: View {
                         if index < checklist.checks.count - 1 { Divider().padding(.leading, 56) }
                     }
                 }
-                .background(.background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
 
                 Text("Finalization applies to this exact content. Editing the agenda, attendance, transcript or notes, discussion, decisions, or actions returns it to Draft.")
                     .font(.footnote).foregroundStyle(.secondary)

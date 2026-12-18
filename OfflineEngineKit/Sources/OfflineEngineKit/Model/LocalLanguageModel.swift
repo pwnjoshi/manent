@@ -237,8 +237,7 @@ final class LocalLanguageModel {
                          participants: [String], agenda: String?) throws -> Int {
         let prompt = try Self.makePrompt(turns: turns, meetingDate: meetingDate, timezone: timezone, question: question,
                                          participants: participants, agenda: agenda)
-        let required = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), nil, 0, false, true)
-        let count = abs(Int(required))
+        let count = requiredTokenCount(prompt)
         guard count > 0 else { throw OfflineError.unavailable("Unable to tokenize the transcript safely.") }
         return count
     }
@@ -268,79 +267,53 @@ final class LocalLanguageModel {
         tokens = Array(tokens.prefix(Int(count)))
         // The instructions, examples, participants and agenda are identical for every chunk of a meeting, so
         // their keys and values stay in the cache and only the new transcript is read.
-        let firstUnread = keepSharedPrefix(of: tokens)
-        guard let batch = llama_batch_ext_init(context) else { throw OfflineError.unavailable("Unable to allocate model input.") }
-        defer { llama_batch_ext_free(batch) }
-        func decode(_ input: [llama_token], offset: Int) throws {
-            try Task.checkCancellation()
-            try ModelMemoryAdmission.checkCurrentFootprint()
-            guard !DeviceConditions.isTooWarm else {
-                throw OfflineError.tooWarm("iPhone is too warm. Let it cool down and retry.")
+        return try withPrefilledPrompt(tokens) { firstUnread, prefillStarted, decode -> LocalAnalysisResult in
+            guard let grammar = try Self.grammarCache.text("analysis") else {
+                throw OfflineError.unavailable("Analysis output grammar is missing.")
             }
-            llama_batch_ext_clear(batch)
-            for (i, token) in input.enumerated() {
-                let index = llama_batch_ext_add_token(batch, 0, token)
-                guard index >= 0 else { throw OfflineError.unavailable("Model input allocation failed.") }
-                var position = Int32(offset + i)
-                llama_batch_ext_set_pos(batch, index, &position)
-                llama_batch_ext_set_output_logits(batch, index, i == input.count - 1)
+            guard let grammarSampler = llama_sampler_init_grammar(vocab, grammar, "root") else {
+                throw OfflineError.unavailable("Unable to initialize constrained analysis output.")
             }
-            guard llama_process(context, LLAMA_PROCESS_TYPE_DECODE, batch) == 0 else {
-                throw OfflineError.unavailable("Local model processing failed. No cloud fallback was used.")
+            defer { llama_sampler_free(grammarSampler) }
+            var output = Data()
+            let outputBudget = Self.outputBudget(transcriptBytes: transcriptBytes, limit: configuration.outputTokens)
+            let decodeStarted = Date()
+            var grammarFallbacks = 0
+            func logRun(_ generated: Int, completed: Bool) {
+                let prefillMs = Int(decodeStarted.timeIntervalSince(prefillStarted) * 1_000)
+                let decodeMs = Int(Date().timeIntervalSince(decodeStarted) * 1_000)
+                ModelCallLedger.shared.record(promptTokens: tokens.count, reusedTokens: firstUnread, outputTokens: generated,
+                                              prefillMs: prefillMs, decodeMs: decodeMs)
+                Self.log.notice("LLM chunk prompt_tokens=\(tokens.count, privacy: .public) reused_tokens=\(firstUnread, privacy: .public) prefill_ms=\(prefillMs, privacy: .public) output_tokens=\(generated, privacy: .public) decode_ms=\(decodeMs, privacy: .public) grammar_fallbacks=\(grammarFallbacks, privacy: .public) completed=\(completed, privacy: .public)")
             }
-        }
-        let batchSize = Int(configuration.batchTokens)
-        let prefillStarted = Date()
-        for offset in stride(from: firstUnread, to: tokens.count, by: batchSize) {
-            try decode(Array(tokens[offset..<min(offset + batchSize, tokens.count)]), offset: offset)
-        }
-        cachedPromptTokens = tokens
-        guard let grammarURL = Bundle.module.url(forResource: "analysis", withExtension: "gbnf") else {
-            throw OfflineError.unavailable("Analysis output grammar is missing.")
-        }
-        let grammar = try String(contentsOf: grammarURL, encoding: .utf8)
-        guard let grammarSampler = llama_sampler_init_grammar(vocab, grammar, "root") else {
-            throw OfflineError.unavailable("Unable to initialize constrained analysis output.")
-        }
-        defer { llama_sampler_free(grammarSampler) }
-        var output = Data()
-        let outputBudget = Self.outputBudget(transcriptBytes: transcriptBytes, limit: configuration.outputTokens)
-        let decodeStarted = Date()
-        var grammarFallbacks = 0
-        func logRun(_ generated: Int, completed: Bool) {
-            let prefillMs = Int(decodeStarted.timeIntervalSince(prefillStarted) * 1_000)
-            let decodeMs = Int(Date().timeIntervalSince(decodeStarted) * 1_000)
-            ModelCallLedger.shared.record(promptTokens: tokens.count, reusedTokens: firstUnread, outputTokens: generated,
-                                          prefillMs: prefillMs, decodeMs: decodeMs)
-            Self.log.notice("LLM chunk prompt_tokens=\(tokens.count, privacy: .public) reused_tokens=\(firstUnread, privacy: .public) prefill_ms=\(prefillMs, privacy: .public) output_tokens=\(generated, privacy: .public) decode_ms=\(decodeMs, privacy: .public) grammar_fallbacks=\(grammarFallbacks, privacy: .public) completed=\(completed, privacy: .public)")
-        }
-        var bytes = [CChar](repeating: 0, count: Self.pieceBufferSize)
-        for index in 0..<outputBudget {
-            try Task.checkCancellation()
-            let sampled = sampleConstrained(grammarSampler)
-            let token = sampled.token
-            if sampled.fellBack { grammarFallbacks += 1 }
-            if llama_vocab_is_eog(vocab, token) {
-                logRun(index, completed: true)
-                let decoded = try JSONDecoder().decode(LocalAnalysisResult.self, from: output)
-                let result = PromptNormalizer.restoringQuotes(in: decoded, original: turns).sanitized(against: turns)
+            var bytes = [CChar](repeating: 0, count: Self.pieceBufferSize)
+            for index in 0..<outputBudget {
+                try Task.checkCancellation()
+                let sampled = sampleConstrained(grammarSampler)
+                let token = sampled.token
+                if sampled.fellBack { grammarFallbacks += 1 }
+                if llama_vocab_is_eog(vocab, token) {
+                    logRun(index, completed: true)
+                    let decoded = try JSONDecoder().decode(LocalAnalysisResult.self, from: output)
+                    let result = PromptNormalizer.restoringQuotes(in: decoded, original: turns).sanitized(against: turns)
+                    remember(result, forKey: cacheKey)
+                    return result
+                }
+                let length = llama_token_to_piece(vocab, token, &bytes, Int32(bytes.count), 0, false)
+                guard length >= 0 else { throw OfflineError.unavailable("Model token exceeded its output buffer.") }
+                output.append(contentsOf: bytes.prefix(Int(length)).map { UInt8(bitPattern: $0) })
+                try decode([token], tokens.count + index)
+            }
+            logRun(outputBudget, completed: false)
+            // Keep every item that was finished before the limit instead of discarding the whole chunk.
+            if let partial = PartialAnalysisSalvage.salvage(output) {
+                let result = PromptNormalizer.restoringQuotes(in: partial, original: turns).sanitized(against: turns)
+                Self.log.notice("LLM chunk salvaged items=\(result.discussion.count + result.decisions.count + result.tasks.count, privacy: .public)")
                 remember(result, forKey: cacheKey)
                 return result
             }
-            let length = llama_token_to_piece(vocab, token, &bytes, Int32(bytes.count), 0, false)
-            guard length >= 0 else { throw OfflineError.unavailable("Model token exceeded its output buffer.") }
-            output.append(contentsOf: bytes.prefix(Int(length)).map { UInt8(bitPattern: $0) })
-            try decode([token], offset: tokens.count + index)
+            throw OfflineError.unavailable("Analysis reached its output limit. Shorten the input and retry.")
         }
-        logRun(outputBudget, completed: false)
-        // Keep every item that was finished before the limit instead of discarding the whole chunk.
-        if let partial = PartialAnalysisSalvage.salvage(output) {
-            let result = PromptNormalizer.restoringQuotes(in: partial, original: turns).sanitized(against: turns)
-            Self.log.notice("LLM chunk salvaged items=\(result.discussion.count + result.decisions.count + result.tasks.count, privacy: .public)")
-            remember(result, forKey: cacheKey)
-            return result
-        }
-        throw OfflineError.unavailable("Analysis reached its output limit. Shorten the input and retry.")
     }
 
     // MARK: Grounded answers (Vidur)
@@ -349,8 +322,7 @@ final class LocalLanguageModel {
                             language: VidurAnswerLanguage, maxSentences: Int) throws -> Int {
         let prompt = VidurGroundedPrompt.make(question: question, context: context, history: history,
                                               language: language, maxSentences: maxSentences)
-        let required = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), nil, 0, false, true)
-        let count = abs(Int(required))
+        let count = requiredTokenCount(prompt)
         guard count > 0 else { throw OfflineError.unavailable("Unable to tokenize the question safely.") }
         return count
     }
@@ -440,11 +412,8 @@ final class LocalLanguageModel {
 
 
         """
-        var tokens = [llama_token](repeating: 0, count: prompt.utf8.count + 16)
-        let count = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), &tokens, Int32(tokens.count), false, true)
         let maxTokens = 420
-        guard count > 0, count <= configuration.inputTokens,
-              Int(count) + maxTokens <= Int(configuration.contextTokens) else { return nil }
+        guard fittingTokens(prompt, outputTokens: maxTokens) != nil else { return nil }
         let result = try runConstrained(prompt: prompt, grammarResource: "discussion", maxTokens: maxTokens)
         guard result.completed, let parsed = try? JSONDecoder().decode(DiscussionAnswer.self, from: result.text) else {
             return nil
@@ -475,11 +444,8 @@ final class LocalLanguageModel {
 
 
         """
-        var tokens = [llama_token](repeating: 0, count: prompt.utf8.count + 16)
-        let count = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), &tokens, Int32(tokens.count), false, true)
         let maxTokens = 220
-        guard count > 0, count <= configuration.inputTokens,
-              Int(count) + maxTokens <= Int(configuration.contextTokens) else { return nil }
+        guard fittingTokens(prompt, outputTokens: maxTokens) != nil else { return nil }
         let result = try runConstrained(prompt: prompt, grammarResource: "summary", maxTokens: maxTokens)
         guard result.completed, let parsed = try? JSONDecoder().decode(SummaryAnswer.self, from: result.text) else {
             return nil
@@ -597,10 +563,7 @@ final class LocalLanguageModel {
         <|im_start|>assistant
 
         """
-        var tokens = [llama_token](repeating: 0, count: prompt.utf8.count + 16)
-        let count = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), &tokens, Int32(tokens.count), false, true)
-        guard count > 0, count <= configuration.inputTokens,
-              Int(count) + maxTokens <= Int(configuration.contextTokens) else { return nil }
+        guard fittingTokens(prompt, outputTokens: maxTokens) != nil else { return nil }
         let result = try runConstrained(prompt: prompt, grammarResource: "answer", maxTokens: maxTokens)
         guard result.completed else { return nil }
         return try? JSONDecoder().decode(EvidenceSelection.self, from: result.text)
@@ -609,24 +572,57 @@ final class LocalLanguageModel {
     /// Prefill and constrained greedy decoding. Returns `completed == false` when `maxTokens` ran out.
     private func runConstrained(prompt: String, grammarResource: String, maxTokens: Int,
                                 onText: ((String) -> Void)? = nil) throws -> (text: Data, completed: Bool) {
-        guard let grammarURL = Bundle.module.url(forResource: grammarResource, withExtension: "gbnf") else {
+        guard let grammar = try Self.grammarCache.text(grammarResource) else {
             throw OfflineError.unavailable("Answer output grammar is missing.")
         }
-        let grammar = try String(contentsOf: grammarURL, encoding: .utf8)
         return try runConstrained(prompt: prompt, grammar: grammar, maxTokens: maxTokens, onText: onText)
     }
 
     private func runConstrained(prompt: String, grammar: String, maxTokens: Int,
                                 onText: ((String) -> Void)? = nil) throws -> (text: Data, completed: Bool) {
-        var tokens = [llama_token](repeating: 0, count: prompt.utf8.count + 16)
-        let count = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), &tokens, Int32(tokens.count), false, true)
-        guard count > 0, count <= configuration.inputTokens,
-              Int(count) + maxTokens <= Int(configuration.contextTokens) else {
+        guard let tokens = fittingTokens(prompt, outputTokens: maxTokens) else {
             throw OfflineError.unavailable("Vidur's question and context exceed the local model limit.")
         }
-        tokens = Array(tokens.prefix(Int(count)))
         // The task, discussion and answer passes call the model many times with the same instructions; only the part
         // after the shared prefix is read again.
+        return try withPrefilledPrompt(tokens) { firstUnread, prefillStarted, decode -> (text: Data, completed: Bool) in
+            guard let grammarSampler = llama_sampler_init_grammar(vocab, grammar, "root") else {
+                throw OfflineError.unavailable("Unable to initialize constrained answer output.")
+            }
+            defer { llama_sampler_free(grammarSampler) }
+            let decodeStarted = Date()
+            func logRun(_ generated: Int) {
+                let prefillMs = Int(decodeStarted.timeIntervalSince(prefillStarted) * 1_000)
+                let decodeMs = Int(Date().timeIntervalSince(decodeStarted) * 1_000)
+                ModelCallLedger.shared.record(promptTokens: tokens.count, reusedTokens: firstUnread, outputTokens: generated,
+                                              prefillMs: prefillMs, decodeMs: decodeMs)
+                Self.log.notice("LLM call prompt_tokens=\(tokens.count, privacy: .public) reused_tokens=\(firstUnread, privacy: .public) prefill_ms=\(prefillMs, privacy: .public) output_tokens=\(generated, privacy: .public) decode_ms=\(decodeMs, privacy: .public)")
+            }
+            var output = Data()
+            var bytes = [CChar](repeating: 0, count: Self.pieceBufferSize)
+            for index in 0..<maxTokens {
+                try Task.checkCancellation()
+                let token = sampleConstrained(grammarSampler).token
+                if llama_vocab_is_eog(vocab, token) { logRun(index); return (output, true) }
+                let length = llama_token_to_piece(vocab, token, &bytes, Int32(bytes.count), 0, false)
+                guard length >= 0 else { throw OfflineError.unavailable("Model token exceeded its output buffer.") }
+                output.append(contentsOf: bytes.prefix(Int(length)).map { UInt8(bitPattern: $0) })
+                if let onText { onText(String(decoding: output, as: UTF8.self)) }
+                try decode([token], tokens.count + index)
+            }
+            logRun(maxTokens)
+            return (output, false)
+        }
+    }
+
+    /// Reads `tokens` into the context, keeping whatever prefix it shares with the previous prompt, then calls `body`
+    /// with the first position actually read, the time reading started, and a function that feeds further tokens at
+    /// a given position. Every feed checks cancellation, memory and heat first; only the last token gets logits.
+    private func withPrefilledPrompt<Result>(
+        _ tokens: [llama_token],
+        _ body: (_ firstUnread: Int, _ prefillStarted: Date, _ decode: ([llama_token], Int) throws -> Void) throws -> Result
+    ) throws -> Result {
+        // The instructions shared with the previous call stay in the cache; only the rest is read.
         let firstUnread = keepSharedPrefix(of: tokens)
         guard let batch = llama_batch_ext_init(context) else { throw OfflineError.unavailable("Unable to allocate model input.") }
         defer { llama_batch_ext_free(batch) }
@@ -654,32 +650,42 @@ final class LocalLanguageModel {
             try decode(Array(tokens[offset..<min(offset + batchSize, tokens.count)]), offset: offset)
         }
         cachedPromptTokens = tokens
-        guard let grammarSampler = llama_sampler_init_grammar(vocab, grammar, "root") else {
-            throw OfflineError.unavailable("Unable to initialize constrained answer output.")
+        return try body(firstUnread, prefillStarted, decode)
+    }
+
+    /// The prompt's tokens, or nil when it cannot be tokenized, exceeds the input window, or leaves less than
+    /// `outputTokens` of room in the context.
+    private func fittingTokens(_ prompt: String, outputTokens: Int) -> [llama_token]? {
+        var tokens = [llama_token](repeating: 0, count: prompt.utf8.count + 16)
+        let count = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), &tokens, Int32(tokens.count), false, true)
+        guard count > 0, count <= configuration.inputTokens,
+              Int(count) + outputTokens <= Int(configuration.contextTokens) else { return nil }
+        return Array(tokens.prefix(Int(count)))
+    }
+
+    /// Tokens `prompt` needs, without keeping them (llama.cpp reports the count negated when given no buffer).
+    /// Zero when it cannot be tokenized.
+    private func requiredTokenCount(_ prompt: String) -> Int {
+        abs(Int(llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), nil, 0, false, true)))
+    }
+
+    /// Grammar files are read from the bundle once per process, then served from memory.
+    private static let grammarCache = GrammarCache()
+
+    private final class GrammarCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var texts: [String: String] = [:]
+
+        /// The text of `<resource>.gbnf`, or nil when the bundle has no such file.
+        func text(_ resource: String) throws -> String? {
+            lock.lock()
+            defer { lock.unlock() }
+            if let cached = texts[resource] { return cached }
+            guard let url = Bundle.module.url(forResource: resource, withExtension: "gbnf") else { return nil }
+            let text = try String(contentsOf: url, encoding: .utf8)
+            texts[resource] = text
+            return text
         }
-        defer { llama_sampler_free(grammarSampler) }
-        let decodeStarted = Date()
-        func logRun(_ generated: Int) {
-            let prefillMs = Int(decodeStarted.timeIntervalSince(prefillStarted) * 1_000)
-            let decodeMs = Int(Date().timeIntervalSince(decodeStarted) * 1_000)
-            ModelCallLedger.shared.record(promptTokens: tokens.count, reusedTokens: firstUnread, outputTokens: generated,
-                                          prefillMs: prefillMs, decodeMs: decodeMs)
-            Self.log.notice("LLM call prompt_tokens=\(tokens.count, privacy: .public) reused_tokens=\(firstUnread, privacy: .public) prefill_ms=\(prefillMs, privacy: .public) output_tokens=\(generated, privacy: .public) decode_ms=\(decodeMs, privacy: .public)")
-        }
-        var output = Data()
-        var bytes = [CChar](repeating: 0, count: Self.pieceBufferSize)
-        for index in 0..<maxTokens {
-            try Task.checkCancellation()
-            let token = sampleConstrained(grammarSampler).token
-            if llama_vocab_is_eog(vocab, token) { logRun(index); return (output, true) }
-            let length = llama_token_to_piece(vocab, token, &bytes, Int32(bytes.count), 0, false)
-            guard length >= 0 else { throw OfflineError.unavailable("Model token exceeded its output buffer.") }
-            output.append(contentsOf: bytes.prefix(Int(length)).map { UInt8(bitPattern: $0) })
-            if let onText { onText(String(decoding: output, as: UTF8.self)) }
-            try decode([token], offset: tokens.count + index)
-        }
-        logRun(maxTokens)
-        return (output, false)
     }
 
     // MARK: Constrained greedy sampling
@@ -740,8 +746,7 @@ extension LocalLanguageModel: VidurGroundedSession {}
 
 extension LocalLanguageModel: VidurRagSession {
     func promptTokenCount(_ prompt: String) throws -> Int {
-        let required = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), nil, 0, false, true)
-        let count = abs(Int(required))
+        let count = requiredTokenCount(prompt)
         guard count > 0 else { throw OfflineError.unavailable("Unable to tokenize the question safely.") }
         return count
     }
@@ -799,8 +804,7 @@ extension LocalLanguageModel {
     /// The prompt and output budget for these turns, or nil when they do not fit the model's windows.
     private func translationPlan(for turns: [AnalysisTurn]) throws -> (prompt: String, budget: Int)? {
         let prompt = try Self.makeTranslationPrompt(turns)
-        let required = llama_tokenize(vocab, prompt, Int32(prompt.utf8.count), nil, 0, false, true)
-        let count = abs(Int(required))
+        let count = requiredTokenCount(prompt)
         let words = turns.reduce(0) { total, turn in total + turn.text.split(whereSeparator: { $0.isWhitespace }).count }
         let budget = min(900, 32 + turns.count * 24 + words * 3)
         guard count > 0, count <= Int(configuration.inputTokens),

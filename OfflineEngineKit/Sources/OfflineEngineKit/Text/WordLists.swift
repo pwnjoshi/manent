@@ -46,4 +46,9 @@ enum WordLists {
         "\u{090F}\u{091C}\u{0947}\u{0902}\u{0921}\u{093E}", "\u{0930}\u{093F}\u{092A}\u{094B}\u{0930}\u{094D}\u{091F}",
         "\u{092C}\u{091C}\u{091F}", "\u{092E}\u{0940}\u{091F}\u{093F}\u{0902}\u{0917}", "\u{0921}\u{0947}\u{0915}"
     ])
+
+    /// Weekdays, months and relative day words. A written minutes sentence may use one only when its source does,
+    /// so the discussion and summary writers never add a date.
+    static let calendarWords: Set<String> = HindiText.weekdays.union(HindiText.months)
+        .union(["today", "tomorrow", "yesterday", "tonight", "week", "month", "year"])
 }

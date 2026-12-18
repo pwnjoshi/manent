@@ -10,7 +10,7 @@ Apple defines "collect" as transmitting data off the device in a way that lets y
 
 | Question | Finding | Where |
 |---|---|---|
-| Does the app make network requests? | One use: downloading public model files from `huggingface.co` with an ephemeral `URLSession` and a plain GET per file. No cookies, no identifiers, no body. | `OfflineEngineKit/Sources/OfflineEngineKit/ResumableModelDownloader.swift`, URLs in `Resources/models.json` (every URL is `https://huggingface.co/...`) |
+| Does the app make network requests? | One use: downloading public model files from `huggingface.co` with an ephemeral `URLSession` and a plain GET per file. No cookies, no identifiers, no body. | `OfflineEngineKit/Sources/OfflineEngineKit/Model/ResumableModelDownloader.swift`, URLs in `Resources/models.json` (every URL is `https://huggingface.co/...`) |
 | Do the models load anything else from the network? | WhisperKit is created with `download: false` and a local model folder. FluidAudio models are loaded from local folders. | `LocalSpeech.swift` (`WhisperKitConfig(... download: false)`, `loadDiarizerModels(folder:)`) |
 | Analytics, crash reporting, ads, attribution SDKs? | None. The only dependencies are WhisperKit (argmax-oss-swift), FluidAudio and the llama.cpp binary. | `OfflineEngineKit/Package.swift` |
 | Speech recognition sent to Apple? | No. Live captions require on-device recognition. | `request.requiresOnDeviceRecognition = true` in `SpeechTranscriptionService.swift` and `SFSpeechCaptionEngine.swift` |

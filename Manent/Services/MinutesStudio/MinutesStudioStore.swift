@@ -311,8 +311,6 @@ final class MinutesStudioStore {
     private static func writeThrowing<T: Encodable>(_ value: T, to url: URL) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        let data = try encoder.encode(value)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try ProtectedJSONFile.write(value, to: url, encoder: encoder)
     }
 }

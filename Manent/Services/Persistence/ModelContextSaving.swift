@@ -1,7 +1,6 @@
 import Foundation
 import OSLog
 import SwiftData
-import UIKit
 
 /// One place for saving SwiftData changes. A failed save is logged with the error's domain and code only
 /// (never meeting content), and a change the person just made also shows a recoverable alert. The unsaved
@@ -23,7 +22,7 @@ extension ModelContext {
     @MainActor @discardableResult
     func saveUserEdit(_ operation: StaticString) -> Bool {
         if saveLogged(operation) { return true }
-        SaveFailureAlert.present()
+        UserEditSaveFailure.report()
         return false
     }
 }
@@ -38,26 +37,9 @@ enum PersistenceLog {
     }
 }
 
-/// Presents the save-failure alert above whatever is on screen, sheets included.
+/// How a failed save of the person's own edit is reported. The persistence layer shows no UI itself: the app
+/// installs a presenter at launch (`SaveFailureAlert`); until then, and in tests, nothing is shown.
 @MainActor
-enum SaveFailureAlert {
-    private static var lastPresented: Date?
-
-    static func present() {
-        // A burst of failed saves shows one alert, not a stack of them.
-        if let lastPresented, Date().timeIntervalSince(lastPresented) < 30 { return }
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }),
-              var top = scene.windows.first(where: \.isKeyWindow)?.rootViewController else { return }
-        while let presented = top.presentedViewController, !presented.isBeingDismissed { top = presented }
-        guard !(top is UIAlertController) else { return }
-        let alert = UIAlertController(
-            title: String(localized: "Couldn’t save your change"),
-            message: String(localized: "Your change is still on screen and will be saved with your next edit. If this keeps happening, free up some storage on your iPhone."),
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        top.present(alert, animated: true)
-        lastPresented = Date()
-    }
+enum UserEditSaveFailure {
+    static var report: @MainActor () -> Void = {}
 }

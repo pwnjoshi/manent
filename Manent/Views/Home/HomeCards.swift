@@ -147,8 +147,8 @@ struct WeekMeetingCard: View {
             }
             .padding(16)
             .frame(width: 162, height: 124, alignment: .leading)
-            .background(.background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .importantGlowBorder(meeting.isFavorite, cornerRadius: 22, lineWidth: 2.5, glowRadius: 10)
+            .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
+            .importantGlowBorder(meeting.isFavorite, cornerRadius: Spacing.Radius.card, lineWidth: 2.5, glowRadius: 10)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -214,7 +214,7 @@ struct RecentMeetingsCard: View {
                 }
             }
         }
-        .background(.background, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(.background, in: RoundedRectangle(cornerRadius: Spacing.Radius.cardLarge, style: .continuous))
     }
 }
 
@@ -245,11 +245,8 @@ struct HomeAvatarStack: View {
     var body: some View {
         HStack(spacing: -7) {
             ForEach(Array(people.prefix(3)), id: \.id) { person in
-                Text(person.initials)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(Color(hex: person.avatarColorHex), in: Circle())
+                InitialsAvatar(initials: person.initials, colorHex: person.avatarColorHex, size: 32,
+                               lettering: .font(.caption2.weight(.semibold)), hidesFromAccessibility: false)
                     .overlay(Circle().stroke(borderColor, lineWidth: 2))
             }
             if people.count > 3 {

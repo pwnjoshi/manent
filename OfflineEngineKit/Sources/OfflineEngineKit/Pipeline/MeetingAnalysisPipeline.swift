@@ -7,8 +7,8 @@ import CryptoKit
 /// the app's protected, backup-excluded application support directory.
 public actor MeetingAnalysisPipeline {
     public static let shared = MeetingAnalysisPipeline()
-    private var running = false
-    private var activeMeetingID: UUID?
+    var running = false
+    var activeMeetingID: UUID?
     /// Set when speaker separation fails but transcription can still continue.
     public private(set) var lastSpeakerWarning: String?
     /// Content-free counts from the last final pass: minutes chunks reused from
@@ -20,23 +20,24 @@ public actor MeetingAnalysisPipeline {
     public private(set) var lastAnalysisFallbackReason: String?
     /// Content-free stage durations from the last run, for the timing log.
     public private(set) var lastStageTimings = AnalysisStageTimings()
-    private var preparingChunks = Set<String>()
-    private var discardedPreparationMeetingIDs = Set<UUID>()
-    private var discardActiveCheckpoint = false
-    private let backend: any MeetingAnalysisBackend
-    private let checkpointRoot: URL?
+    var preparingChunks = Set<String>()
+    var discardedPreparationMeetingIDs = Set<UUID>()
+    var discardActiveCheckpoint = false
+    let backend: any MeetingAnalysisBackend
+    let checkpointRoot: URL?
     private let resourceGate: @Sendable () -> Bool
-    private var preAnalyzing = false
+    var preAnalyzing = false
     public static let analysisModelID = "qwen-1.7b"
     public static let requiredModelIDs = ["whisper-large", "diarization", analysisModelID]
     public static let checkpointFormatVersion = "asr-caption-review-v8"
-    private static let modelConfiguration = LocalModelConfiguration.compact
+    static let modelConfiguration = LocalModelConfiguration.compact
     static let analysisChunkBytes = 1800
 
     /// Extra memory headroom required before the analysis model may load while a
     /// recording is still in progress. Recording audio safety comes first.
     static let preAnalysisExtraReserveBytes: UInt64 = 750_000_000
 
+    /// True when optional recording-time work may run: the device is not too warm and not in Low Power Mode.
     public static func defaultResourceGate() -> Bool {
         !DeviceConditions.isTooWarm
             && !ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -49,51 +50,6 @@ public actor MeetingAnalysisPipeline {
     init(backend: any MeetingAnalysisBackend, checkpointRoot: URL,
          resourceGate: @escaping @Sendable () -> Bool = { MeetingAnalysisPipeline.defaultResourceGate() }) {
         self.backend = backend; self.checkpointRoot = checkpointRoot; self.resourceGate = resourceGate
-    }
-
-    private func checkpointURL(_ id: UUID) throws -> URL {
-        let root = try checkpointRoot ?? OfflineModelStore.privateDirectory("MeetingCheckpoints")
-        return root.appendingPathComponent(id.uuidString + ".json")
-    }
-
-    private func preparationDirectory(meetingID: UUID) throws -> URL {
-        // v2: chunks written before the decoder prefill fix are ignored.
-        // Those checkpoints could cover a recording with no recognized speech.
-        let base = try checkpointRoot?.appendingPathComponent("RecordingChunkPreparation-v2", isDirectory: true)
-            ?? OfflineModelStore.privateDirectory("RecordingChunkPreparation-v2")
-        return base.appendingPathComponent(meetingID.uuidString, isDirectory: true)
-    }
-
-    private func preAnalysisURL(meetingID: UUID) throws -> URL {
-        let base = try checkpointRoot?.appendingPathComponent("RecordingPreAnalysis-v1", isDirectory: true)
-            ?? OfflineModelStore.privateDirectory("RecordingPreAnalysis-v1")
-        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        return base.appendingPathComponent(meetingID.uuidString + ".json")
-    }
-
-    private func loadPreAnalysis(meetingID: UUID, contextKey: String) -> PreAnalysisStore? {
-        guard let url = try? preAnalysisURL(meetingID: meetingID),
-              let data = try? Data(contentsOf: url),
-              let store = try? JSONDecoder().decode(PreAnalysisStore.self, from: data),
-              store.contextKey == contextKey else { return nil }
-        return store
-    }
-
-    private func savePreAnalysis(_ store: PreAnalysisStore, meetingID: UUID) throws {
-        try JSONEncoder().encode(store).write(to: try preAnalysisURL(meetingID: meetingID),
-            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-    }
-
-    private func removePreAnalysis(meetingID: UUID) {
-        if let url = try? preAnalysisURL(meetingID: meetingID), FileManager.default.fileExists(atPath: url.path) {
-            try? FileManager.default.removeItem(at: url)
-        }
-    }
-
-    private func preparationURL(meetingID: UUID, sequence: Int) throws -> URL {
-        let root = try preparationDirectory(meetingID: meetingID)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        return root.appendingPathComponent(String(format: "chunk-%04d.json", sequence))
     }
 
     /// Opportunistically transcribes a closed 30-second recording window while
@@ -135,7 +91,7 @@ public actor MeetingAnalysisPipeline {
         return true
     }
 
-    private var languageMemories: [UUID: SpeechLanguageMemory] = [:]
+    var languageMemories: [UUID: SpeechLanguageMemory] = [:]
 
     /// One language memory per meeting keeps separately transcribed windows and gaps consistent.
     private func speechRequest(meetingID: UUID, languageCode: String?, participants: [String],
@@ -147,21 +103,6 @@ public actor MeetingAnalysisPipeline {
         }
         let vocabulary = SpeechPromptSettings.apply(SpeechVocabulary.make(participants: participants, agenda: agenda))
         return SpeechRequest(languageCode: languageCode, vocabulary: vocabulary, memory: memory)
-    }
-
-    private func preparedWindows(meetingID: UUID) throws -> [PreparedRecordingChunk] {
-        let root = try preparationDirectory(meetingID: meetingID)
-        guard FileManager.default.fileExists(atPath: root.path) else { return [] }
-        let files = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
-        var windows: [PreparedRecordingChunk] = []
-        for file in files {
-            // A window that cannot be decoded is simply a gap that gets retranscribed.
-            if let data = try? Data(contentsOf: file),
-               let window = try? JSONDecoder().decode(PreparedRecordingChunk.self, from: data),
-               window.decodeVersion == Self.checkpointFormatVersion { windows.append(window) }
-        }
-        return windows.sorted { $0.sequence < $1.sequence }
     }
 
     /// Reuses prepared windows and transcribes only the time ranges they do not
@@ -211,93 +152,6 @@ public actor MeetingAnalysisPipeline {
             reusedSeconds: max(0, duration - transcribedSeconds),
             transcribedSeconds: transcribedSeconds), for: meetingID)
         return turns
-    }
-
-    /// Match a localized edit using unchanged words from both recognition results.
-    static func isCaptionDisagreement(_ original: [String], _ alternate: [String]) -> Bool {
-        guard original != alternate, min(original.count, alternate.count) >= 3 else { return false }
-        let prefix = zip(original, alternate).prefix(while: { $0.0 == $0.1 }).count
-        let suffix = zip(original.dropFirst(prefix).reversed(), alternate.dropFirst(prefix).reversed())
-            .prefix(while: { $0.0 == $0.1 }).count
-        let shared = prefix + suffix
-        let changed = max(original.count, alternate.count) - shared
-        return shared >= 3 && changed <= 3 && shared >= changed
-    }
-
-    static func isUncoveredCaption(_ caption: AnalysisTurn, in turns: [AnalysisTurn], duration: Double) -> Bool {
-        guard caption.start >= 0, caption.end <= duration, caption.end > caption.start,
-              caption.end - caption.start <= 6 else { return false }
-        return !turns.contains { $0.end > caption.start && $0.start < caption.end }
-    }
-
-    /// Recheck a small number of tightly aligned, localized disagreements.
-    /// Only the saved audio retry can confirm the alternate wording.
-    private func retryCaptionDisagreements(
-        turns: [AnalysisTurn], live: [AnalysisTurn], audio: URL, duration: TimeInterval, profile: ModelProfile
-    ) async throws -> (turns: [AnalysisTurn], corrections: [TranscriptCorrection]) {
-        func words(_ text: String) -> [String] {
-            text.lowercased().split(whereSeparator: \.isWhitespace).map {
-                $0.trimmingCharacters(in: .punctuationCharacters)
-            }
-        }
-        var revised = turns
-        var corrections: [TranscriptCorrection] = []
-        var attempts = 0
-        func confirm(_ alternate: AnalysisTurn, start: Double, end: Double) async throws -> String? {
-            let clipStart = max(0, start - 1)
-            let clipEnd = min(duration, end + 1)
-            do {
-                let clip = try RecordingReuse.extractAudio(from: audio, start: clipStart, end: clipEnd)
-                defer { RecordingReuse.removeClip(clip) }
-                let folder = try await backend.verifiedFolder(profile)
-                let retry = try await backend.transcribe(audio: clip, folder: folder,
-                    request: SpeechRequest(languageCode: nil, vocabulary: nil, memory: nil))
-                let expected = words(alternate.text)
-                return retry.first {
-                    abs($0.start + clipStart - start) <= 0.75 && abs($0.end + clipStart - end) <= 0.75
-                        && words($0.text) == expected
-                }?.text
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                try Task.checkCancellation()
-                return nil
-            }
-        }
-
-        // Reserve up to two attempts for phrases entirely absent from the saved transcript.
-        var recovered: [AnalysisTurn] = []
-        for (index, caption) in live.enumerated() where attempts < 2 {
-            try Task.checkCancellation()
-            guard Self.isUncoveredCaption(caption, in: revised + recovered, duration: duration),
-                  words(caption.text).count >= 3 else { continue }
-            attempts += 1
-            if let text = try await confirm(caption, start: caption.start, end: caption.end) {
-                recovered.append(AnalysisTurn(id: "recovered-live-caption-\(index)", text: text,
-                    start: caption.start, end: caption.end, speaker: nil))
-            }
-        }
-        for (index, turn) in turns.enumerated() where attempts < 4 {
-            try Task.checkCancellation()
-            let original = words(turn.text)
-            guard original.count >= 3, turn.end > turn.start, turn.end - turn.start <= 6 else { continue }
-            let matching = live.filter { abs($0.start - turn.start) <= 0.75 && abs($0.end - turn.end) <= 0.75 }
-            guard matching.count == 1, let alternate = matching.first else { continue }
-            guard Self.isCaptionDisagreement(original, words(alternate.text)) else { continue }
-
-            attempts += 1
-            var replacement: String?
-            defer {
-                corrections.append(TranscriptCorrection(original: turn.text, alternative: alternate.text,
-                    replacement: replacement, start: turn.start, end: turn.end))
-            }
-            if let confirmed = try await confirm(alternate, start: turn.start, end: turn.end) {
-                replacement = confirmed
-                revised[index] = AnalysisTurn(id: turn.id, text: confirmed,
-                    start: turn.start, end: turn.end, speaker: turn.speaker)
-            }
-        }
-        return (recovered.isEmpty ? revised : (revised + recovered).sorted { $0.start < $1.start }, corrections)
     }
 
     /// Analyzes finalized transcript chunks while recording continues, so the
@@ -382,24 +236,12 @@ public actor MeetingAnalysisPipeline {
             microBatchTokens: base.microBatchTokens,
             reserveBytes: base.reserveBytes + preAnalysisExtraReserveBytes)
     }
-    public func discardCheckpoint(meetingID: UUID) throws {
-        if activeMeetingID == meetingID { discardActiveCheckpoint = true }
-        let url = try checkpointURL(meetingID)
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
-        let preparation = try preparationDirectory(meetingID: meetingID)
-        if FileManager.default.fileExists(atPath: preparation.path) { try FileManager.default.removeItem(at: preparation) }
-        removePreAnalysis(meetingID: meetingID)
-        TranscriptReuseRegistry.shared.clear(meetingID: meetingID)
-        languageMemories[meetingID] = nil
-    }
 
-    /// Signals an active run to cancel and waits briefly for it to relinquish
-    /// the meeting before destructive deletion continues.
     /// Recording-time work (a chunk transcription or the early analysis pass) holds its own model session.
     /// Every entry point that loads a large model (a full run, a reprocess, a question, a voice sample) sets
     /// `running` first, so no new recording-time work starts, then waits here for work already in flight, so
     /// two large models are never resident at once.
-    private func waitForRecordingWork(timeout: TimeInterval = 120) async throws {
+    func waitForRecordingWork(timeout: TimeInterval = 120) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while preAnalyzing || !preparingChunks.isEmpty {
             guard Date() < deadline else {
@@ -409,87 +251,7 @@ public actor MeetingAnalysisPipeline {
         }
     }
 
-    public func discardCheckpointAndWait(meetingID: UUID, timeout: TimeInterval = 30) async throws {
-        discardedPreparationMeetingIDs.insert(meetingID)
-        try discardCheckpoint(meetingID: meetingID)
-        let deadline = Date().addingTimeInterval(timeout)
-        while activeMeetingID == meetingID || preAnalyzing || preparingChunks.contains(where: { $0.hasPrefix(meetingID.uuidString + "-") }) {
-            guard Date() < deadline else {
-                throw OfflineError.unavailable("Analysis is still stopping. Retry deletion after processing has stopped.")
-            }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        // An in-flight save may have completed while cancellation propagated.
-        try discardCheckpoint(meetingID: meetingID)
-    }
-
-    public func answer(question: String, turns: [AnalysisTurn], model: VidurModel = .fast) async throws -> [SupportedPoint] {
-        guard !running else { throw OfflineError.unavailable("Wait for the current analysis to finish or pause it first.") }
-        guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              question.utf8.count <= 300, !turns.isEmpty else {
-            throw OfflineError.unavailable("Ask a short question after a transcript is available.")
-        }
-        running = true
-        defer { running = false }
-        // Like a full run: let recording-time work finish and the assistant's warm model unload first.
-        try await waitForRecordingWork()
-        OfflineProcessingGate.begin()
-        defer { OfflineProcessingGate.end() }
-        try checkConditions()
-        guard let profile = try OfflineModelStore.profiles().first(where: { $0.id == model.rawValue }) else {
-            throw OfflineError.unavailable("The offline analysis model is unavailable.")
-        }
-        let folder = try await backend.verifiedFolder(profile)
-        await backend.releaseSpeechEngine()
-        let model = try backend.makeSession(folder: folder, configuration: Self.modelConfiguration)
-        let referenceDate = Date(), timezone = TimeZone.current.identifier
-        var points: [SupportedPoint] = []
-        var seen = Set<String>()
-        let chunks = try Self.fittedAnalysisChunks(turns, model: model, meetingDate: referenceDate,
-            timezone: timezone, question: question, maxJSONBytes: 900)
-        // Chat should feel immediate. Rank bounded transcript windows by the
-        // question vocabulary instead of decoding every historical chunk. The
-        // answer remains transcript-grounded; callers can ask a follow-up when
-        // no ranked passage supports it.
-        let budget = profile.id == VidurModel.fast.rawValue ? 2 : 3
-        for chunk in Self.rankedQuestionChunks(chunks, question: question, limit: budget) {
-            try checkConditions()
-            let result = try model.analyze(turns: chunk, meetingDate: referenceDate, timezone: timezone, question: question)
-            for point in result.discussion where seen.insert(point.text.lowercased()).inserted { points.append(point) }
-        }
-        return points
-    }
-
-    private static func rankedQuestionChunks(_ chunks: [[AnalysisTurn]], question: String, limit: Int) -> [[AnalysisTurn]] {
-        let terms = Set(question.lowercased().split { !$0.isLetter && !$0.isNumber }
-            .map(String.init).filter { $0.count > 2 })
-        guard !terms.isEmpty else { return Array(chunks.prefix(limit)) }
-        return chunks.enumerated().sorted { lhs, rhs in
-            func score(_ chunk: [AnalysisTurn]) -> Int {
-                let text = chunk.map(\.text).joined(separator: " ").lowercased()
-                return terms.reduce(into: 0) { total, term in if text.contains(term) { total += 1 } }
-            }
-            let left = score(lhs.element), right = score(rhs.element)
-            return left == right ? lhs.offset < rhs.offset : left > right
-        }.prefix(limit).map(\.element)
-    }
-
-    public func savedCheckpoint(meetingID: UUID) -> MeetingAnalysisCheckpoint? {
-        guard let url = try? checkpointURL(meetingID),
-              let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(MeetingAnalysisCheckpoint.self, from: data)
-    }
-
-    public func removeCheckpoint(meetingID: UUID) throws {
-        guard !running else { throw OfflineError.unavailable("Wait for the current analysis to finish or pause it first.") }
-        let url = try checkpointURL(meetingID)
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
-        let preparation = try preparationDirectory(meetingID: meetingID)
-        if FileManager.default.fileExists(atPath: preparation.path) { try FileManager.default.removeItem(at: preparation) }
-        removePreAnalysis(meetingID: meetingID)
-        TranscriptReuseRegistry.shared.clear(meetingID: meetingID)
-    }
-
+    /// The install state of each model a run with `model` needs; with `speakersOnly`, only the speech and speaker models.
     public func modelReadiness(model: VidurModel = .fast, speakersOnly: Bool = false) async throws -> [(ModelProfile, ModelReadiness)] {
         let profiles = try requiredProfiles(model: model)
         var states: [(ModelProfile, ModelReadiness)] = []
@@ -499,36 +261,14 @@ public actor MeetingAnalysisPipeline {
         return states
     }
 
+    /// The models from `modelReadiness` that are not ready yet.
     public func missingModels(model: VidurModel = .fast, speakersOnly: Bool = false) async throws -> [ModelProfile] {
         try await modelReadiness(model: model, speakersOnly: speakersOnly).compactMap { profile, state in
             state == .ready ? nil : profile
         }
     }
 
-    /// Revision of the installed diarization model. Voice profiles are valid only for one revision.
-    public func diarizationModelRevision() -> String? {
-        (try? OfflineModelStore.profiles())?.first { $0.id == "diarization" }?.revision
-    }
-
-    /// Embeds a short enrolment recording (a person's voice sample) with the diarization embedding
-    /// model. Refused while a meeting is being analyzed, so two large models never load at once.
-    public func embedVoiceSample(_ audio: URL) async throws -> (embedding: [Float], modelRevision: String)? {
-        guard audio.isFileURL else { throw OfflineError.unavailable("Choose a voice sample saved on this iPhone.") }
-        guard !running else { return nil }
-        running = true
-        defer { running = false }
-        try await waitForRecordingWork()
-        OfflineProcessingGate.begin()
-        defer { OfflineProcessingGate.end() }
-        try checkConditions()
-        guard let profile = try OfflineModelStore.profiles().first(where: { $0.id == "diarization" }) else {
-            throw OfflineError.unavailable("Required offline model is missing from the manifest.")
-        }
-        let folder = try await backend.verifiedFolder(profile)
-        guard let embedding = try await backend.embedVoiceSample(audio: audio, folder: folder) else { return nil }
-        return (embedding, profile.revision)
-    }
-
+    /// The manifest entries for speech recognition, speaker separation and the chosen minutes model, in that order.
     public func requiredProfiles(model: VidurModel) throws -> [ModelProfile] {
         let profiles = try OfflineModelStore.profiles()
         return try ["whisper-large", "diarization", model.rawValue].map { id in
@@ -539,6 +279,8 @@ public actor MeetingAnalysisPipeline {
         }
     }
 
+    /// Turns a saved recording into transcript, speakers and minutes, resuming from the meeting's checkpoint when the
+    /// inputs are unchanged. Same as the full overload with no live-caption evidence and no draft callback.
     public func run(meetingID: UUID, audio: URL, meetingDate: Date, timezone: String, languageCode: String? = nil,
                     model: VidurModel = .fast,
                     stopAfterSpeakers: Bool = false,
@@ -551,6 +293,8 @@ public actor MeetingAnalysisPipeline {
                       liveCaptionEvidence: [], progress: progress)
     }
 
+    /// Same as the full overload with no draft callback. `liveCaptionEvidence` holds the captions shown while
+    /// recording; where they disagree with the saved-audio transcript, the audio is checked again.
     public func run(meetingID: UUID, audio: URL, meetingDate: Date, timezone: String, languageCode: String? = nil,
                     model: VidurModel = .fast,
                     stopAfterSpeakers: Bool = false,
@@ -564,6 +308,9 @@ public actor MeetingAnalysisPipeline {
                       liveCaptionEvidence: liveCaptionEvidence, progress: progress, draftReady: { _, _ in })
     }
 
+    /// The full analysis run: transcription, speaker separation and minutes, each stage saved to the checkpoint so an
+    /// interrupted run resumes where it stopped. Non-empty `reviewedTurns` are used as the transcript and the run starts
+    /// at minutes; `stopAfterSpeakers` returns before minutes.
     /// `draftReady` receives the checkpoint after each minutes pass (`MinutesDraftStep`), so the app can show
     /// minutes before the later passes finish. It is awaited, so drafts arrive in order and before `.completed`.
     public func run(meetingID: UUID, audio: URL, meetingDate: Date, timezone: String, languageCode: String? = nil,
@@ -587,7 +334,6 @@ public actor MeetingAnalysisPipeline {
         lastAnalysisFallbackReason = nil
         lastStageTimings = AnalysisStageTimings()
         ModelCallLedger.shared.reset()
-        func elapsedMs(_ start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1_000) }
         guard audio.isFileURL else { throw OfflineError.unavailable("Choose a recording saved on this iPhone.") }
         let duration = try await AVURLAsset(url: audio).load(.duration).seconds
         guard duration.isFinite, duration > 0, duration <= 3600 else {
@@ -745,7 +491,6 @@ public actor MeetingAnalysisPipeline {
                                    draftReady: @Sendable (MeetingAnalysisCheckpoint, MinutesDraftStep) async -> Void
                                        = { _, _ in }) async throws -> MeetingAnalysisCheckpoint {
         var checkpoint = initial
-        func elapsedMs(_ start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1_000) }
         let minutesStarted = Date()
         defer { lastStageTimings.minutesMs = elapsedMs(minutesStarted) }
         // Transcript-rule minutes need no model, so they are offered before the model loads.
@@ -1080,13 +825,16 @@ public actor MeetingAnalysisPipeline {
         checkpoint.untranslatedTurnIDs = failed
         lastStageTimings.translatedTurns = translations.count
         lastStageTimings.untranslatedTurns = failed.count
-        lastStageTimings.translationMs = Int(Date().timeIntervalSince(started) * 1_000)
+        lastStageTimings.translationMs = elapsedMs(started)
     }
 
-    private func checkConditions() throws {
+    func checkConditions() throws {
         try Task.checkCancellation()
         guard !DeviceConditions.isTooWarm else {
             throw OfflineError.tooWarm("iPhone is too warm. Let it cool down, then resume analysis.")
         }
     }
 }
+
+/// Milliseconds since `start`, for the content-free stage timings.
+private func elapsedMs(_ start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1_000) }

@@ -10,7 +10,7 @@ struct VidurPromptBubble: View {
             .font(.body)
             .foregroundStyle(.white)
             .padding(.horizontal, 16).padding(.vertical, 12)
-            .background(Theme.Colors.manentAccent, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Theme.Colors.manentAccent, in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
             .padding(.leading, 48)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .accessibilityLabel("You: " + text)
@@ -57,7 +57,7 @@ struct VidurActionCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VidurStyle.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(VidurStyle.surface, in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 

@@ -143,7 +143,7 @@ public struct MeetingProcessingView: View {
         } message: {
             Text("Carrier charges may apply. The download starts only after you confirm.")
         }
-        .onAppear {
+        .task { @MainActor in
             viewModel.onNavigateToDetail = { id in
                 OfflineAnalysisBackgroundScheduler.remove(meetingID: id)
             }
@@ -156,26 +156,33 @@ public struct MeetingProcessingView: View {
             guard !OfflineAnalysisBackgroundScheduler.isRunning(meetingID: meetingId) else { return }
             checkingModels = true
             autoStartInFlight = wantsAutoStart
-            Task { @MainActor in
-                defer {
-                    checkingModels = false
-                    autoStartInFlight = false
+            defer {
+                checkingModels = false
+                autoStartInFlight = false
+            }
+            do {
+                try viewModel.prepareForProduction(context: modelContext, settings: settings, services: services)
+                _ = try await viewModel.refreshAnalysisState()
+                if viewModel.jobSnapshot?.state == .downloading {
+                    downloadPaused = true
+                    viewModel.markModelDownloadPaused()
                 }
-                do {
-                    try viewModel.prepareForProduction(context: modelContext, settings: settings, services: services)
-                    _ = try await viewModel.refreshAnalysisState()
-                    if viewModel.jobSnapshot?.state == .downloading {
-                        downloadPaused = true
-                        viewModel.markModelDownloadPaused()
+                await refreshStorageCapacity()
+                processingError = viewModel.jobSnapshot?.failure?.message
+                if wantsAutoStart {
+                    // The screen left before the check finished: keep the request for its return.
+                    if Task.isCancelled {
+                        services.autoStart.request(meetingID: meetingId)
+                    } else {
+                        startAutomaticallyIfEligible()
                     }
-                    await refreshStorageCapacity()
-                    processingError = viewModel.jobSnapshot?.failure?.message
-                    if wantsAutoStart { startAutomaticallyIfEligible() }
-                } catch {
-                    processingError = (error as? AnalysisCoordinatorError)?.errorDescription
-                        ?? (error as? AnalysisJobStoreError)?.errorDescription
-                        ?? AnalysisFailure.stable(.processingFailed).message
                 }
+            } catch is CancellationError {
+                if wantsAutoStart { services.autoStart.request(meetingID: meetingId) }
+            } catch {
+                processingError = (error as? AnalysisCoordinatorError)?.errorDescription
+                    ?? (error as? AnalysisJobStoreError)?.errorDescription
+                    ?? AnalysisFailure.stable(.processingFailed).message
             }
         }
         // The run outlives this screen and keeps its own hold on the wake lock.
@@ -247,12 +254,12 @@ public struct MeetingProcessingView: View {
             .padding(.vertical, 20)
             .background {
                 if highlight {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    RoundedRectangle(cornerRadius: Spacing.Radius.cardLarge, style: .continuous)
                         .fill(LinearGradient(
                             colors: [Theme.Colors.manentAccent.opacity(0.10), Color(hex: "#0A84FF").opacity(0.10)],
                             startPoint: .leading, endPoint: .trailing))
                 } else {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    RoundedRectangle(cornerRadius: Spacing.Radius.cardLarge, style: .continuous)
                         .fill(Color(uiColor: .secondarySystemGroupedBackground))
                 }
             }
@@ -472,7 +479,7 @@ public struct MeetingProcessingView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
-        .background(Color.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(Color.red.opacity(0.10), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardLarge, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 

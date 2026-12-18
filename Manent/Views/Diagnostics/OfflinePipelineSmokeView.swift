@@ -22,9 +22,9 @@ struct OfflinePipelineSmokeView: View {
         }.padding()
         .onAppear {
             guard operation == nil else { return }
-            UIApplication.shared.isIdleTimerDisabled = true
+            let wakeHold = ScreenWakeLock.shared.hold()
             operation = Task { @MainActor in
-                defer { UIApplication.shared.isIdleTimerDisabled = false }
+                defer { wakeHold.release() }
                 let id = UUID()
                 do {
                     guard let audio = OfflineBenchmarkRunner.syntheticAudioURL else {
@@ -109,7 +109,7 @@ struct OfflinePipelineSmokeView: View {
                 try? await services.pipeline.removeCheckpoint(meetingID: id)
             }
         }
-        .onDisappear { operation?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { operation?.cancel(); ScreenWakeLock.shared.allowSleep() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { operation?.cancel() }
         }

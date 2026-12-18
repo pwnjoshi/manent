@@ -29,7 +29,7 @@ struct ActionsListSectionView: View {
                     }
                 }
             }
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
             if let footer {
                 Text(footer)
                     .font(.footnote)

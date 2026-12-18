@@ -161,7 +161,7 @@ struct RecordingNoticeBanner: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(Color(hex: "#1C1C1E").opacity(0.96), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Color(hex: "#1C1C1E").opacity(0.96), in: RoundedRectangle(cornerRadius: Spacing.Radius.card, style: .continuous))
         .accessibilityElement(children: .contain)
         .transition(.move(edge: .top).combined(with: .opacity))
     }

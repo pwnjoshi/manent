@@ -18,7 +18,9 @@ public enum ExportError: LocalizedError, Sendable, Equatable {
     }
 }
 
-/// Protocol defining export capabilities for meeting minutes
+/// Protocol defining export capabilities for meeting minutes. Main-actor bound: meetings are SwiftData models
+/// read on the main actor, and the record store the exporter reads is main-actor isolated.
+@MainActor
 public protocol ExportServiceProtocol: AnyObject, Sendable {
     /// Generates a multi-page PDF report containing branded headers, summary, action items, and transcript
     func generatePDFReport(for meeting: Meeting) throws -> Data

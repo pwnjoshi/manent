@@ -154,6 +154,7 @@ final class ExportServiceTests: XCTestCase {
     
     /// Tier 1: Feature 8 - Validates Clean Architecture dependency injection via protocol.
     func test_tier1_feature8_cleanArchitectureExportInjection() throws {
+        @MainActor
         final class MeetingMinutesExporter {
             let exporter: any ExportServiceProtocol
             init(exporter: any ExportServiceProtocol) {

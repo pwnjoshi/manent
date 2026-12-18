@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1A00C0D72CEE000100000001 /* SaveFailureAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C0D82CEE000100000001 /* SaveFailureAlert.swift */; };
+		1A00C1272CEE000100000001 /* InitialsAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C1282CEE000100000001 /* InitialsAvatar.swift */; };
+		1A00C1292CEE000100000001 /* AnalysisCoordinator+Repair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C12A2CEE000100000001 /* AnalysisCoordinator+Repair.swift */; };
+		1A00C12B2CEE000100000001 /* AnalysisCoordinator+Reprocess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C12C2CEE000100000001 /* AnalysisCoordinator+Reprocess.swift */; };
+		1A00C12D2CEE000100000001 /* MeetingOccurrenceScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C12E2CEE000100000001 /* MeetingOccurrenceScheduler.swift */; };
+		1A00C12F2CEE000100000001 /* ProtectedJSONFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C1302CEE000100000001 /* ProtectedJSONFile.swift */; };
+		1A00C1312CEE000100000001 /* ProtectedJSONFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C1322CEE000100000001 /* ProtectedJSONFileTests.swift */; };
 		1A00C1252CEE000100000001 /* MinutesReprocessing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C1262CEE000100000001 /* MinutesReprocessing.swift */; };
 		1A00C1242CEE000100000001 /* ScreenWakeLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C1252CEE000100000001 /* ScreenWakeLock.swift */; };
 		1A00C1262CEE000100000001 /* ImprovingMinutesLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C1272CEE000100000001 /* ImprovingMinutesLine.swift */; };
@@ -89,7 +96,6 @@
 		1A00C0D12CEE000100000001 /* MeetingDetailModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C0D22CEE000100000001 /* MeetingDetailModels.swift */; };
 		1A00C0D32CEE000100000001 /* MeetingDetailViewModel+ExportAndAI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C0D42CEE000100000001 /* MeetingDetailViewModel+ExportAndAI.swift */; };
 		1A00C0D52CEE000100000001 /* MeetingDetailViewModel+Playback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C0D62CEE000100000001 /* MeetingDetailViewModel+Playback.swift */; };
-		1A00C0D72CEE000100000001 /* MeetingDetailViewModel+Transcript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C0D82CEE000100000001 /* MeetingDetailViewModel+Transcript.swift */; };
 		1A00C0D92CEE000100000001 /* MeetingSetupModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C0DA2CEE000100000001 /* MeetingSetupModels.swift */; };
 		1A00C0DB2CEE000100000001 /* MeetingSetupViewModel+Participants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C0DC2CEE000100000001 /* MeetingSetupViewModel+Participants.swift */; };
 		1A00C0DD2CEE000100000001 /* MeetingSetupViewModel+Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00C0DE2CEE000100000001 /* MeetingSetupViewModel+Persistence.swift */; };
@@ -376,11 +382,9 @@
 		1A00006F2CEE000100000001 /* OnboardingViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00006F2CEE000100000001 /* OnboardingViewModelTests.swift */; };
 		1A0000702CEE000100000001 /* NavigationRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000702CEE000100000001 /* NavigationRouterTests.swift */; };
 		1A0000732CEE000100000001 /* HomeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000732CEE000100000001 /* HomeDashboardView.swift */; };
-		1A00007D2CEE000100000001 /* NewMeetingSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00007D2CEE000100000001 /* NewMeetingSheet.swift */; };
 		1A00007E2CEE000100000001 /* ScheduleMeetingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00007E2CEE000100000001 /* ScheduleMeetingView.swift */; };
 		1A00007F2CEE000100000001 /* MeetingTemplatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00007F2CEE000100000001 /* MeetingTemplatePicker.swift */; };
 		1A0000812CEE000100000001 /* AudioImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000812CEE000100000001 /* AudioImportView.swift */; };
-		1A00008A2CEE000100000001 /* NewMeetingOptionCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B00008A2CEE000100000001 /* NewMeetingOptionCard.swift */; };
 		1A0000902CEE000100000001 /* HomeDashboardViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000902CEE000100000001 /* HomeDashboardViewTests.swift */; };
 		1A0000912CEE000100000001 /* MeetingSetupViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000912CEE000100000001 /* MeetingSetupViewTests.swift */; };
 		1A0000972CEE000100000001 /* LiveRecordingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000972CEE000100000001 /* LiveRecordingView.swift */; };
@@ -394,7 +398,6 @@
 		1A0000A82CEE000100000001 /* ActionItemsConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000A82CEE000100000001 /* ActionItemsConsoleView.swift */; };
 		1A0000AD2CEE000100000001 /* MeetingDetailContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000AD2CEE000100000001 /* MeetingDetailContainerView.swift */; };
 		1A0000AE2CEE000100000001 /* MeetingDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000AE2CEE000100000001 /* MeetingDetailView.swift */; };
-		1A0000AF2CEE000100000001 /* ActionItemEditModal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000AF2CEE000100000001 /* ActionItemEditModal.swift */; };
 		1A0000B02CEE000100000001 /* AskAIAssistantSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000B02CEE000100000001 /* AskAIAssistantSheet.swift */; };
 		1A0000B42CEE000100000001 /* MeetingDetailSheetsModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000B42CEE000100000001 /* MeetingDetailSheetsModifier.swift */; };
 		1A0000B72CEE000100000001 /* MeetingExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000B72CEE000100000001 /* MeetingExportSheet.swift */; };
@@ -435,6 +438,13 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		1B00C0D82CEE000100000001 /* SaveFailureAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/App/SaveFailureAlert.swift"; sourceTree = SOURCE_ROOT; };
+		1B00C1282CEE000100000001 /* InitialsAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/DesignSystem/Components/InitialsAvatar.swift"; sourceTree = SOURCE_ROOT; };
+		1B00C12A2CEE000100000001 /* AnalysisCoordinator+Repair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Services/Analysis/AnalysisCoordinator+Repair.swift"; sourceTree = SOURCE_ROOT; };
+		1B00C12C2CEE000100000001 /* AnalysisCoordinator+Reprocess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Services/Analysis/AnalysisCoordinator+Reprocess.swift"; sourceTree = SOURCE_ROOT; };
+		1B00C12E2CEE000100000001 /* MeetingOccurrenceScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Services/Calendar/MeetingOccurrenceScheduler.swift"; sourceTree = SOURCE_ROOT; };
+		1B00C1302CEE000100000001 /* ProtectedJSONFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Services/Persistence/ProtectedJSONFile.swift"; sourceTree = SOURCE_ROOT; };
+		1B00C1322CEE000100000001 /* ProtectedJSONFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManentTests/Persistence/ProtectedJSONFileTests.swift"; sourceTree = SOURCE_ROOT; };
 		1B00C1262CEE000100000001 /* MinutesReprocessing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Services/Analysis/MinutesReprocessing.swift"; sourceTree = SOURCE_ROOT; };
 		1B00C1252CEE000100000001 /* ScreenWakeLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Services/Analysis/ScreenWakeLock.swift"; sourceTree = SOURCE_ROOT; };
 		1B00C1272CEE000100000001 /* ImprovingMinutesLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Detail/Record/ImprovingMinutesLine.swift"; sourceTree = SOURCE_ROOT; };
@@ -517,7 +527,6 @@
 		1B00C0D22CEE000100000001 /* MeetingDetailModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/ViewModels/MeetingDetail/MeetingDetailModels.swift"; sourceTree = SOURCE_ROOT; };
 		1B00C0D42CEE000100000001 /* MeetingDetailViewModel+ExportAndAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/ViewModels/MeetingDetail/MeetingDetailViewModel+ExportAndAI.swift"; sourceTree = SOURCE_ROOT; };
 		1B00C0D62CEE000100000001 /* MeetingDetailViewModel+Playback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/ViewModels/MeetingDetail/MeetingDetailViewModel+Playback.swift"; sourceTree = SOURCE_ROOT; };
-		1B00C0D82CEE000100000001 /* MeetingDetailViewModel+Transcript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/ViewModels/MeetingDetail/MeetingDetailViewModel+Transcript.swift"; sourceTree = SOURCE_ROOT; };
 		1B00C0DA2CEE000100000001 /* MeetingSetupModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/ViewModels/MeetingSetup/MeetingSetupModels.swift"; sourceTree = SOURCE_ROOT; };
 		1B00C0DC2CEE000100000001 /* MeetingSetupViewModel+Participants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/ViewModels/MeetingSetup/MeetingSetupViewModel+Participants.swift"; sourceTree = SOURCE_ROOT; };
 		1B00C0DE2CEE000100000001 /* MeetingSetupViewModel+Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/ViewModels/MeetingSetup/MeetingSetupViewModel+Persistence.swift"; sourceTree = SOURCE_ROOT; };
@@ -807,11 +816,9 @@
 		1B00006F2CEE000100000001 /* OnboardingViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManentTests/ViewModels/OnboardingViewModelTests.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000702CEE000100000001 /* NavigationRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManentTests/ViewModels/NavigationRouterTests.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000732CEE000100000001 /* HomeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Home/HomeDashboardView.swift"; sourceTree = SOURCE_ROOT; };
-		1B00007D2CEE000100000001 /* NewMeetingSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Setup/NewMeetingSheet.swift"; sourceTree = SOURCE_ROOT; };
 		1B00007E2CEE000100000001 /* ScheduleMeetingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Setup/ScheduleMeetingView.swift"; sourceTree = SOURCE_ROOT; };
 		1B00007F2CEE000100000001 /* MeetingTemplatePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Setup/MeetingTemplatePicker.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000812CEE000100000001 /* AudioImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Setup/AudioImportView.swift"; sourceTree = SOURCE_ROOT; };
-		1B00008A2CEE000100000001 /* NewMeetingOptionCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Setup/NewMeetingOptionCard.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000902CEE000100000001 /* HomeDashboardViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManentTests/Views/HomeDashboardViewTests.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000912CEE000100000001 /* MeetingSetupViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManentTests/Views/MeetingSetupViewTests.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000972CEE000100000001 /* LiveRecordingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Recording/LiveRecordingView.swift"; sourceTree = SOURCE_ROOT; };
@@ -825,7 +832,6 @@
 		1B0000A82CEE000100000001 /* ActionItemsConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/ActionItems/ActionItemsConsoleView.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000AD2CEE000100000001 /* MeetingDetailContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Detail/MeetingDetailContainerView.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000AE2CEE000100000001 /* MeetingDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Detail/MeetingDetailView.swift"; sourceTree = SOURCE_ROOT; };
-		1B0000AF2CEE000100000001 /* ActionItemEditModal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Detail/Components/ActionItemEditModal.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000B02CEE000100000001 /* AskAIAssistantSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Vidur/AskAIAssistantSheet.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000B42CEE000100000001 /* MeetingDetailSheetsModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Detail/Components/MeetingDetailSheetsModifier.swift"; sourceTree = SOURCE_ROOT; };
 		1B0000B72CEE000100000001 /* MeetingExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manent/Views/Detail/Components/MeetingExportSheet.swift"; sourceTree = SOURCE_ROOT; };
@@ -886,6 +892,12 @@
 		1D0000032CEE000100000001 /* Manent */ = {
 			isa = PBXGroup;
 			children = (
+				1B00C0D82CEE000100000001 /* SaveFailureAlert.swift */,
+				1B00C1282CEE000100000001 /* InitialsAvatar.swift */,
+				1B00C12A2CEE000100000001 /* AnalysisCoordinator+Repair.swift */,
+				1B00C12C2CEE000100000001 /* AnalysisCoordinator+Reprocess.swift */,
+				1B00C12E2CEE000100000001 /* MeetingOccurrenceScheduler.swift */,
+				1B00C1302CEE000100000001 /* ProtectedJSONFile.swift */,
 				1B00C1262CEE000100000001 /* MinutesReprocessing.swift */,
 				1B00C1252CEE000100000001 /* ScreenWakeLock.swift */,
 				1B00C1272CEE000100000001 /* ImprovingMinutesLine.swift */,
@@ -958,7 +970,6 @@
 				1B00C0D22CEE000100000001 /* MeetingDetailModels.swift */,
 				1B00C0D42CEE000100000001 /* MeetingDetailViewModel+ExportAndAI.swift */,
 				1B00C0D62CEE000100000001 /* MeetingDetailViewModel+Playback.swift */,
-				1B00C0D82CEE000100000001 /* MeetingDetailViewModel+Transcript.swift */,
 				1B00C0DA2CEE000100000001 /* MeetingSetupModels.swift */,
 				1B00C0DC2CEE000100000001 /* MeetingSetupViewModel+Participants.swift */,
 				1B00C0DE2CEE000100000001 /* MeetingSetupViewModel+Persistence.swift */,
@@ -1259,6 +1270,7 @@
 		1D0000042CEE000100000001 /* ManentTests */ = {
 			isa = PBXGroup;
 			children = (
+				1B00C1322CEE000100000001 /* ProtectedJSONFileTests.swift */,
 				1B00C1292CEE000100000001 /* DraftMinutesTests.swift */,
 				1B00C1172CEE000100000001 /* MeetingAnalysisPhaseTests.swift */,
 				1B00C0FC2CEE000100000001 /* MeetingVoiceChecksTests.swift */,
@@ -1470,8 +1482,6 @@
 		1D00001E2CEE000100000001 /* Setup */ = {
 			isa = PBXGroup;
 			children = (
-				1B00007D2CEE000100000001 /* NewMeetingSheet.swift */,
-				1B00008A2CEE000100000001 /* NewMeetingOptionCard.swift */,
 				1B00007E2CEE000100000001 /* ScheduleMeetingView.swift */,
 				1B0000812CEE000100000001 /* AudioImportView.swift */,
 			);
@@ -1619,6 +1629,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1A00C0D72CEE000100000001 /* SaveFailureAlert.swift in Sources */,
+				1A00C1272CEE000100000001 /* InitialsAvatar.swift in Sources */,
+				1A00C1292CEE000100000001 /* AnalysisCoordinator+Repair.swift in Sources */,
+				1A00C12B2CEE000100000001 /* AnalysisCoordinator+Reprocess.swift in Sources */,
+				1A00C12D2CEE000100000001 /* MeetingOccurrenceScheduler.swift in Sources */,
+				1A00C12F2CEE000100000001 /* ProtectedJSONFile.swift in Sources */,
 				1A00C1252CEE000100000001 /* MinutesReprocessing.swift in Sources */,
 				1A00C1242CEE000100000001 /* ScreenWakeLock.swift in Sources */,
 				1A00C1262CEE000100000001 /* ImprovingMinutesLine.swift in Sources */,
@@ -1691,7 +1707,6 @@
 				1A00C0D12CEE000100000001 /* MeetingDetailModels.swift in Sources */,
 				1A00C0D32CEE000100000001 /* MeetingDetailViewModel+ExportAndAI.swift in Sources */,
 				1A00C0D52CEE000100000001 /* MeetingDetailViewModel+Playback.swift in Sources */,
-				1A00C0D72CEE000100000001 /* MeetingDetailViewModel+Transcript.swift in Sources */,
 				1A00C0D92CEE000100000001 /* MeetingSetupModels.swift in Sources */,
 				1A00C0DB2CEE000100000001 /* MeetingSetupViewModel+Participants.swift in Sources */,
 				1A00C0DD2CEE000100000001 /* MeetingSetupViewModel+Persistence.swift in Sources */,
@@ -1911,11 +1926,9 @@
 				1A00006D2CEE000100000001 /* SettingsView.swift in Sources */,
 				1A00006E2CEE000100000001 /* OnboardingViewModel.swift in Sources */,
 				1A0000732CEE000100000001 /* HomeDashboardView.swift in Sources */,
-				1A00007D2CEE000100000001 /* NewMeetingSheet.swift in Sources */,
 				1A00007E2CEE000100000001 /* ScheduleMeetingView.swift in Sources */,
 				1A00007F2CEE000100000001 /* MeetingTemplatePicker.swift in Sources */,
 				1A0000812CEE000100000001 /* AudioImportView.swift in Sources */,
-				1A00008A2CEE000100000001 /* NewMeetingOptionCard.swift in Sources */,
 				1A0000972CEE000100000001 /* LiveRecordingView.swift in Sources */,
 				1A00009A2CEE000100000001 /* WaveformVisualizerView.swift in Sources */,
 				1A00009B2CEE000100000001 /* WaveformBarView.swift in Sources */,
@@ -1927,7 +1940,6 @@
 				1A0000A82CEE000100000001 /* ActionItemsConsoleView.swift in Sources */,
 				1A0000AD2CEE000100000001 /* MeetingDetailContainerView.swift in Sources */,
 				1A0000AE2CEE000100000001 /* MeetingDetailView.swift in Sources */,
-				1A0000AF2CEE000100000001 /* ActionItemEditModal.swift in Sources */,
 				1A0000B02CEE000100000001 /* AskAIAssistantSheet.swift in Sources */,
 				1A0000B42CEE000100000001 /* MeetingDetailSheetsModifier.swift in Sources */,
 				1A0000B72CEE000100000001 /* MeetingExportSheet.swift in Sources */,
@@ -1952,6 +1964,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1A00C1312CEE000100000001 /* ProtectedJSONFileTests.swift in Sources */,
 				1A00C1282CEE000100000001 /* DraftMinutesTests.swift in Sources */,
 				1A00C1162CEE000100000001 /* MeetingAnalysisPhaseTests.swift in Sources */,
 				1A00C0FB2CEE000100000001 /* MeetingVoiceChecksTests.swift in Sources */,

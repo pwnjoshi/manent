@@ -303,7 +303,7 @@ struct SettingsBanner: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -337,7 +337,7 @@ struct SettingsStatTile: View {
         .frame(width: width)
         .background(
             ProfilePalette.cardBackground,
-            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact, style: .continuous)
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(label)")
@@ -354,11 +354,8 @@ struct SettingsProfileAvatar: View {
             if let data = profile.avatarImageData, let image = UIImage(data: data) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Text(profile.initials)
-                    .scaledFont(size: size * 0.36, weight: .semibold, maximumScale: 1.2)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(ProfilePalette.avatar)
+                InitialsAvatar(initials: profile.initials, fill: ProfilePalette.avatar, size: size,
+                               lettering: .proportional(0.36, weight: .semibold), hidesFromAccessibility: false)
             }
         }
         .frame(width: size, height: size)

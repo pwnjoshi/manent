@@ -3,8 +3,15 @@ import OfflineEngineKit
 
 /// The accent colour shared by the Vidur chat screens.
 enum VidurStyle {
-    static let accent = Color(red: 0.310, green: 0.275, blue: 0.898)
-    static let secondaryText = Color(red: 0.541, green: 0.541, blue: 0.557)
+    /// The brand indigo; lightens in Dark Mode like the rest of the app's accent.
+    static let accent = Theme.Colors.manentAccent
+    /// #8A8A8E grey in Light Mode; the system secondary label colour in Dark Mode.
+    static let secondaryText = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor.secondaryLabel.resolvedColor(with: traits)
+        }
+        return UIColor(red: 0.541, green: 0.541, blue: 0.557, alpha: 1)
+    })
     static let overdue = Color(red: 1.0, green: 0.231, blue: 0.188)
     static let pending = Color(red: 0.780, green: 0.780, blue: 0.800)
     static let avatarColors: [Color] = [

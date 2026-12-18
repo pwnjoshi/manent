@@ -11,69 +11,11 @@ extension MeetingDetailViewModel {
         }
     }
     
-    public func beginScrubbing() {
-        if isPlaying {
-            playbackService?.pause()
-            _isPlayingInternal = false
-        }
-    }
-    
-    public func endScrubbing() {
-        loadedPlayer?.seek(to: playbackTime)
-    }
-    
-    public func updateScrubPosition(ratio: Double) {
-        let clampedRatio = max(0.0, min(1.0, ratio))
-        playbackTime = clampedRatio * totalDuration
-        loadedPlayer?.seek(to: playbackTime)
-    }
-    
-    public func skipForward(seconds: Double = 15.0) {
-        let target = playbackTime + seconds
-        if target >= totalDuration {
-            playbackTime = totalDuration
-            loadedPlayer?.seek(to: totalDuration)
-            if isPlaying {
-                playbackService?.pause()
-                _isPlayingInternal = false
-            }
-        } else {
-            playbackTime = target
-            loadedPlayer?.seek(to: target)
-        }
-    }
-    
-    public func skipBackward(seconds: Double = 15.0) {
-        let target = max(0.0, playbackTime - seconds)
-        playbackTime = target
-        loadedPlayer?.seek(to: target)
-    }
-    
-    public func cyclePlaybackSpeed() {
-        let rates: [Float] = [1.0, 1.25, 1.5, 2.0, 0.75]
-        let current = playbackRate
-        if let idx = rates.firstIndex(of: current) {
-            let next = rates[(idx + 1) % rates.count]
-            setPlaybackRate(next)
-        } else {
-            setPlaybackRate(1.0)
-        }
-    }
-    
     public func handleAudioPlaybackDidFinish() {
         playbackTime = 0.0
         loadedPlayer?.seek(to: 0.0)
         playbackService?.pause()
         _isPlayingInternal = false
-    }
-    
-    public func filterTranscript(by query: String) {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if trimmed.isEmpty {
-            filteredTranscriptSegments = []
-        } else {
-            filteredTranscriptSegments = transcriptSegments.filter { $0.text.lowercased().contains(trimmed) }
-        }
     }
     
     public func tapToSeek(segment: TranscriptSegment) {

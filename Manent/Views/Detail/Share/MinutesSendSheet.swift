@@ -232,11 +232,8 @@ struct MinutesSendSheet: View {
             if isSelected { selectedIDs.remove(person.id) } else { selectedIDs.insert(person.id) }
         } label: {
             HStack(spacing: 12) {
-                Text(MeetingRecordInitials.initials(person.name))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(Color(hex: person.avatarColorHex), in: Circle())
+                InitialsAvatar(initials: MeetingRecordInitials.initials(person.name), colorHex: person.avatarColorHex,
+                               size: 36, lettering: .font(.footnote.weight(.semibold)), hidesFromAccessibility: false)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name).font(.body).foregroundStyle(.primary)
                     Text(person.email ?? "").font(.footnote).foregroundStyle(.secondary)

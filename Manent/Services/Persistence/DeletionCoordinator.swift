@@ -234,7 +234,7 @@ public final class DeletionCoordinator {
                 attempt("approval history \(meetingID)") { try approvals.remove(meetingID: meetingID) }
                 attempt("Vidur history \(meetingID)") { try vidur.remove(meetingID: meetingID) }
                 attempt("minutes review state \(meetingID)") { try reviewStates.remove(meetingID: meetingID) }
-        attempt("minutes of meeting \(meetingID)") { try momSidecars.remove(meetingID: meetingID) }
+                attempt("minutes of meeting \(meetingID)") { try momSidecars.remove(meetingID: meetingID) }
                 MeetingReplyDismissals.remove(meetingID: meetingID, defaults: defaults)
                 attempt("voice matches \(meetingID)") { try voiceProfiles.removeMeeting(meetingID) }
                 do { try await jobs.remove(meetingID: meetingID) }

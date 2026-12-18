@@ -48,6 +48,8 @@ struct ManentApp: App {
         let services = AppEnvironment.live
         _services = State(initialValue: services)
         VidurTieredAnswerService.use(engine: services.vidurEngine, models: services.models)
+        // Persistence reports a failed save of the person's edit; the app decides how to show it.
+        UserEditSaveFailure.report = { SaveFailureAlert.present() }
         if AppDiagnostics.requested("--diagnose-storage") {
             // Content-free verification of the actual production store open.
             let commit = Bundle.main.object(forInfoDictionaryKey: "ManentBuildCommit") as? String ?? "unknown"

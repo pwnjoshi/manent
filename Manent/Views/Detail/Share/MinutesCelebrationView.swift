@@ -91,11 +91,8 @@ struct MinutesAvatarBubble: View {
     let animated: Bool
 
     var body: some View {
-        Text(MeetingRecordInitials.initials(recipient.name))
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(width: 48, height: 48)
-            .background(Color(hex: recipient.colorHex), in: Circle())
+        InitialsAvatar(initials: MeetingRecordInitials.initials(recipient.name), colorHex: recipient.colorHex,
+                       size: 48, lettering: .font(.subheadline.weight(.semibold)), hidesFromAccessibility: false)
             .overlay(Circle().strokeBorder(.white, lineWidth: 3))
             .shadow(color: .black.opacity(0.10), radius: 6, y: 3)
             .scaleEffect(visible ? 1 : 0.2)

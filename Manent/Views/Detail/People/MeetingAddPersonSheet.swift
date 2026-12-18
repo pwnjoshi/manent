@@ -69,11 +69,8 @@ struct MeetingAddPersonSheet: View {
 
     private func candidateRow(_ person: Speaker) -> some View {
         HStack(spacing: 12) {
-            Text(person.initials)
-                .font(.footnote.bold())
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(Color(hex: person.avatarColorHex), in: Circle())
+            InitialsAvatar(initials: person.initials, colorHex: person.avatarColorHex, size: 36,
+                           lettering: .font(.footnote.bold()), hidesFromAccessibility: false)
             VStack(alignment: .leading, spacing: 2) {
                 Text(person.name).font(.subheadline)
                 if let detail = detail(for: person) {

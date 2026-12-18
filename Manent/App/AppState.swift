@@ -4,27 +4,15 @@ import Observation
 
 /// Global application-level sheet presentations
 public enum AppSheet: Identifiable, Sendable {
-    case newMeeting
     case scheduleMeeting
     case audioImport
-    case editActionItem(id: UUID)
-    case exportMinutes(meetingId: UUID)
-    case askAIAssistant(meetingId: UUID)
     
     public var id: String {
         switch self {
-        case .newMeeting:
-            return "newMeeting"
         case .scheduleMeeting:
             return "scheduleMeeting"
         case .audioImport:
             return "audioImport"
-        case .editActionItem(let id):
-            return "editActionItem_\(id.uuidString)"
-        case .exportMinutes(let id):
-            return "exportMinutes_\(id.uuidString)"
-        case .askAIAssistant(let id):
-            return "askAI_\(id.uuidString)"
         }
     }
 }

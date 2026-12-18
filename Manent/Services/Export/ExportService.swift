@@ -39,9 +39,10 @@ public struct DocumentSnapshot: Equatable, Sendable {
 
     /// Builds the snapshot from the same categorized content the Minutes tab shows.
     /// Suggested tasks that were not accepted are not part of the minutes and are never exported.
-    /// `record` carries the decided-by metadata; when nil the shared record store is read (main thread only).
+    /// `record` carries the decided-by metadata; when nil the shared record store is read.
+    @MainActor
     public static func make(from meeting: Meeting, record: MeetingRecordData? = nil) -> Self {
-        let resolved = record ?? currentRecord(for: meeting.id)
+        let resolved = record ?? MeetingRecordStore.shared.record(for: meeting.id)
         let content = MeetingMinutesContent.make(from: meeting, record: resolved)
         return make(from: meeting, content: content)
     }
@@ -81,15 +82,12 @@ public struct DocumentSnapshot: Equatable, Sendable {
         Self(meetingID: meetingID, title: title, formattedDate: formattedDate, formattedDuration: formattedDuration,
              status: status, sections: sections, actions: actions, closingSections: closingSections, transcript: [])
     }
-
-    private static func currentRecord(for meetingID: UUID) -> MeetingRecordData {
-        guard Thread.isMainThread else { return MeetingRecordData() }
-        return MainActor.assumeIsolated { MeetingRecordStore.shared.record(for: meetingID) }
-    }
 }
 
 /// Turns a meeting or `DocumentSnapshot` into a PDF report, Markdown or plain text for sharing.
-public final class ExportService: ExportServiceProtocol, @unchecked Sendable {
+/// Main-actor bound because it reads the main-actor record store; every caller is UI or a view model.
+@MainActor
+public final class ExportService: ExportServiceProtocol {
     private let pdfRenderer: (DocumentSnapshot) throws -> Data
     /// Decided-by and attendance records; nil reads the shared store.
     private let records: MeetingRecordStore?
@@ -105,11 +103,9 @@ public final class ExportService: ExportServiceProtocol, @unchecked Sendable {
         records = nil
     }
 
-    /// The meeting's record from the injected store, read on the main thread like the store requires.
+    /// The meeting's snapshot with its record from the injected store, or the shared one.
     private func snapshot(of meeting: Meeting) -> DocumentSnapshot {
-        guard let records, Thread.isMainThread else { return .make(from: meeting) }
-        let record = MainActor.assumeIsolated { records.record(for: meeting.id) }
-        return .make(from: meeting, record: record)
+        .make(from: meeting, record: (records ?? .shared).record(for: meeting.id))
     }
 
     public func generatePDFReport(for meeting: Meeting) throws -> Data {
@@ -128,7 +124,7 @@ public final class ExportService: ExportServiceProtocol, @unchecked Sendable {
         return data
     }
 
-    private static func renderPDF(_ snapshot: DocumentSnapshot) throws -> Data {
+    nonisolated private static func renderPDF(_ snapshot: DocumentSnapshot) throws -> Data {
         let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
         let margin: CGFloat = 40
         let contentWidth = pageRect.width - margin * 2

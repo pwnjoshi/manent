@@ -28,7 +28,7 @@ DATA = json.load(open(A.data or os.path.join(os.path.dirname(os.path.abspath(__f
 ONLY = A.only
 
 def _system_prompt(func):
-    src = open(os.path.join(ROOT, "OfflineEngineKit", "Sources", "OfflineEngineKit", "LocalLanguageModel.swift"), encoding="utf-8").read()
+    src = open(os.path.join(ROOT, "OfflineEngineKit", "Sources", "OfflineEngineKit", "Model", "LocalLanguageModel.swift"), encoding="utf-8").read()
     body = src[src.index("func " + func):]
     lit = body[body.index('"""') + 3:]
     lit = lit[:lit.index("<|im_end|>")]

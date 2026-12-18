@@ -161,11 +161,6 @@ enum MinutesSummaryWriter {
     /// the goal of finishing the necessary steps." Applied only to sentences that name nobody.
     private static let vague =
         #"(?i)\b(?:each individual|every individual|individual tasks|the necessary tasks|necessary steps|various tasks|specific tasks|with the goal of|clear division|all necessary|ensure that all|each participant|every participant)\b"#
-    private static let calendarWords: Set<String> = [
-        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march",
-        "april", "may", "june", "july", "august", "september", "october", "november", "december", "today", "tomorrow",
-        "yesterday", "tonight", "week", "month", "year"
-    ]
     /// Capitalized words a summary sentence may open with or use without them appearing in the facts.
     private static let commonCapitalized: Set<String> = [
         "the", "a", "an", "it", "they", "this", "these", "there", "follow", "follow-up", "next", "work", "meeting",
@@ -197,7 +192,7 @@ enum MinutesSummaryWriter {
             let lower = word.lowercased()
             if word.contains(where: \.isNumber) {
                 guard source.contains(lower) else { return false }
-            } else if calendarWords.contains(lower), !source.contains(lower) {
+            } else if WordLists.calendarWords.contains(lower), !source.contains(lower) {
                 return false
             } else if word.first?.isUppercase == true, !commonCapitalized.contains(lower), !source.contains(lower) {
                 // A name, product or place the facts never mention.

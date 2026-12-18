@@ -117,7 +117,7 @@ struct TranscriptAudioUnavailableBar: View {
         }
         .frame(maxWidth: .infinity)
         .padding(Spacing.lg)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Spacing.Radius.xl, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

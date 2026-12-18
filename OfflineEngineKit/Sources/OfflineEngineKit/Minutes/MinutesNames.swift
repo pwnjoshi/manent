@@ -162,14 +162,7 @@ enum NameMentions {
 /// Maps anonymous voice labels ("S1", "Speaker 2") to attendees, using the conversation itself:
 /// the person addressed by name speaks next, and a self-introduction names the current voice.
 enum SpeakerNameInference {
-    static func isGenericLabel(_ label: String) -> Bool {
-        let compact = label.lowercased().replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "_", with: "")
-        if compact.hasPrefix("speaker") || compact.hasPrefix("spk") || compact.hasPrefix("unknown") { return true }
-        if compact.hasPrefix("s"), compact.count >= 2 {
-            return compact.dropFirst().allSatisfy { $0.isNumber }
-        }
-        return false
-    }
+    static func isGenericLabel(_ label: String) -> Bool { SpeakerLabel.isVoiceLabel(label) }
 
     static func infer(turns: [AnalysisTurn], participants: [String], speakerNames: [String: String]) -> [String: String] {
         let people = participants.filter { !isGenericLabel($0) }

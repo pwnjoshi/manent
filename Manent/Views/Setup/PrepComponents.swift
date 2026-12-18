@@ -6,7 +6,7 @@ enum PrepStyle {
     static var secondaryText: Color { Color(uiColor: .secondaryLabel) }
 }
 
-/// White rounded container used for inset-grouped sections.
+/// Rounded container on the grouped card background (white in Light Mode), used for inset-grouped sections.
 struct PrepCard<Content: View>: View {
     let content: Content
 
@@ -96,12 +96,8 @@ struct PrepAvatar: View {
     let colorHex: String
 
     var body: some View {
-        Text(initials)
-            .scaledFont(size: 12, weight: .semibold, maximumScale: 1.2)
-            .foregroundStyle(.white)
-            .frame(width: 32, height: 32)
-            .background(Color(hex: colorHex), in: Circle())
-            .accessibilityHidden(true)
+        InitialsAvatar(initials: initials, colorHex: colorHex, size: 32,
+                       lettering: .points(12, weight: .semibold))
     }
 }
 

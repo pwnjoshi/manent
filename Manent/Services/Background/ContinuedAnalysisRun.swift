@@ -37,11 +37,11 @@ final class ContinuedAnalysisRun {
 
     private init() {
         let center = NotificationCenter.default
-        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { ContinuedAnalysisRun.shared.didEnterBackground() }
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.didEnterBackground() }
         }
-        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { ContinuedAnalysisRun.shared.endGracePeriod() }
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.endGracePeriod() }
         }
     }
 
@@ -62,7 +62,7 @@ final class ContinuedAnalysisRun {
         let token = UUID()
         let task = Task { @MainActor in
             let succeeded = await work()
-            ContinuedAnalysisRun.shared.finish(token: token, succeeded: succeeded)
+            self.finish(token: token, succeeded: succeeded)
         }
         active = Active(meetingID: meetingID, title: title, token: token, task: task)
         if #available(iOS 26.0, *) { submitContinuedTask(token: token, title: title) }
@@ -139,13 +139,13 @@ final class ContinuedAnalysisRun {
             log.error("Continued analysis unavailable: no permitted identifier")
             return
         }
-        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self] task in
             MainActor.assumeIsolated {
                 guard let task = task as? BGContinuedProcessingTask else {
                     task.setTaskCompleted(success: false)
                     return
                 }
-                ContinuedAnalysisRun.shared.attach(task, token: token)
+                self?.attach(task, token: token)
             }
         }
         guard registered else {
@@ -171,8 +171,8 @@ final class ContinuedAnalysisRun {
             task.setTaskCompleted(success: true)
             return
         }
-        task.expirationHandler = {
-            Task { @MainActor in ContinuedAnalysisRun.shared.systemExpired(token: token) }
+        task.expirationHandler = { [weak self] in
+            Task { @MainActor in self?.systemExpired(token: token) }
         }
         task.progress.totalUnitCount = 100
         run.systemTask = task
@@ -225,10 +225,10 @@ final class ContinuedAnalysisRun {
     private func startTicker() {
         guard #available(iOS 26.0, *) else { return }
         ticker?.cancel()
-        ticker = Task { @MainActor in
+        ticker = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
-                guard let run = ContinuedAnalysisRun.shared.active,
+                guard let run = self?.active,
                       let task = run.systemTask as? BGContinuedProcessingTask else { continue }
                 let band = ContinuedAnalysisRun.band(for: run.stage)
                 if task.progress.completedUnitCount < band.upperBound - 1 {
@@ -243,8 +243,8 @@ final class ContinuedAnalysisRun {
     private func didEnterBackground() {
         guard let run = active, run.systemTask == nil, graceTask == .invalid else { return }
         let token = run.token
-        graceTask = UIApplication.shared.beginBackgroundTask(withName: "Meeting analysis") {
-            MainActor.assumeIsolated { ContinuedAnalysisRun.shared.gracePeriodExpired(token: token) }
+        graceTask = UIApplication.shared.beginBackgroundTask(withName: "Meeting analysis") { [weak self] in
+            MainActor.assumeIsolated { self?.gracePeriodExpired(token: token) }
         }
     }
 

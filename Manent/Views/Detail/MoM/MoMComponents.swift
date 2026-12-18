@@ -33,7 +33,7 @@ struct MoMCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Spacing.Radius.cardCompact))
     }
 }
 
@@ -60,12 +60,8 @@ struct MoMAvatar: View {
     var size: CGFloat = 32
 
     var body: some View {
-        Text(initials)
-            .scaledFont(size: size * 0.36, weight: .bold, maximumScale: 1.2)
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Color(hex: colorHex), in: Circle())
-            .accessibilityHidden(true)
+        InitialsAvatar(initials: initials, colorHex: colorHex, size: size,
+                       lettering: .proportional(0.36, weight: .bold))
     }
 }
 

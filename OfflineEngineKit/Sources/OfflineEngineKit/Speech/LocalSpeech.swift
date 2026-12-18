@@ -69,6 +69,7 @@ private struct LocalWhisperTokenizer: WhisperTokenizer {
     }
 }
 
+/// A stretch of the recording attributed to one speaker label by speaker separation. Times are seconds from the start.
 public struct SpeakerSpan: Codable, Sendable {
     public let speaker: String
     public let start: Double
@@ -670,8 +671,8 @@ enum LocalSpeech {
     }
 }
 
-
-/// Experimental local-file replay for the caption engine qualification lab.
+/// The streaming multilingual caption engine. `openLiveModel` drives the live captions shown while recording when
+/// its model is installed; `download` and `run` (a timed replay of a saved file) serve the diagnostics benchmark.
 public enum NemotronCaptionReplay {
     public static func download(progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let folder = try OfflineModelStore.privateDirectory("NemotronCaptionLab")

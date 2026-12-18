@@ -27,7 +27,7 @@ enum DiagnosticMeetingLauncher {
         let reprocess: Bool
     }
 
-    private static let log = Logger(subsystem: "com.manent.app", category: "diagnostics")
+    private static let log = Logger(subsystem: AppLog.subsystem, category: "diagnostics")
 
     /// The request in `environment`, or nil when there is none or the build does not allow diagnostics.
     static func request(environment: [String: String] = ProcessInfo.processInfo.environment,

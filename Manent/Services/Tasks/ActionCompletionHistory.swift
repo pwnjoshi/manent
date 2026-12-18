@@ -107,8 +107,7 @@ public final class ActionCompletionHistory {
 
     private func persist() throws {
         guard let fileURL else { return }
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(events).write(to: fileURL, options: .atomic)
+        try ProtectedJSONFile.write(events, to: fileURL)
     }
 }
 

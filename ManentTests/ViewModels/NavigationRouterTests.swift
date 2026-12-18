@@ -90,8 +90,8 @@ final class NavigationRouterTests: XCTestCase {
     }
     
     func test_sheetAndAlertPresentation() {
-        appState.presentSheet(.newMeeting)
-        XCTAssertEqual(appState.activeSheet?.id, "newMeeting")
+        appState.presentSheet(.scheduleMeeting)
+        XCTAssertEqual(appState.activeSheet?.id, "scheduleMeeting")
         
         appState.dismissSheet()
         XCTAssertNil(appState.activeSheet)

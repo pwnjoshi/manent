@@ -77,6 +77,11 @@ Scripts/             Build, project, release and evaluation tools
 docs/                Architecture, testing, evaluation, privacy and App Store material
 ```
 
+## Team
+
+- Pawan Joshi ([@pwnjoshi](https://github.com/pwnjoshi))
+- Aaditya Uniyal ([@AadityaUniyal](https://github.com/AadityaUniyal))
+
 ## Contributing and support
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.

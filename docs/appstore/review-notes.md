@@ -28,7 +28,7 @@ OFFLINE
 After the models are downloaded, every feature works in airplane mode. Before the models are downloaded, recording and live captions work, but minutes need the models.
 
 OPEN SOURCE
-Whisper (MIT), WhisperKit (MIT), FluidAudio (Apache 2.0), llama.cpp (MIT), Qwen3 (Apache 2.0), pyannote segmentation (MIT), WeSpeaker (CC BY 4.0). Licences are in Settings > About and Licences.
+Whisper (MIT), WhisperKit (MIT), FluidAudio (Apache 2.0), llama.cpp (MIT), Qwen3 (Apache 2.0), pyannote speaker-diarization community-1, WeSpeaker and BUT Speech@FIT speaker models (CC BY 4.0, converted by Fluid Inference). Licences are in Settings (Profile) > About.
 ```
 
 ## Reviewer setup checklist (do this before submitting)

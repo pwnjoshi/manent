@@ -17,8 +17,9 @@ struct AboutAndLicensesView: View {
         Component(name: "WhisperKit (Argmax Open-Source SDK)", role: "Runs speech recognition on this iPhone", license: "MIT"),
         Component(name: "OpenAI Whisper models", role: "Speech recognition models, converted to Core ML by Argmax", license: "MIT"),
         Component(name: "FluidAudio", role: "Speaker separation (diarization)", license: "Apache 2.0"),
-        Component(name: "pyannote segmentation 3.0", role: "Speaker segmentation model, converted to Core ML by Fluid Inference", license: "MIT"),
+        Component(name: "pyannote speaker-diarization community-1", role: "Speaker segmentation model, modified Core ML conversion by Fluid Inference", license: "CC BY 4.0"),
         Component(name: "WeSpeaker ResNet34-LM via pyannote", role: "Speaker voice embedding model, modified Core ML conversion by Fluid Inference", license: "CC BY 4.0"),
+        Component(name: "BUT Speech@FIT PLDA parameters", role: "Speaker clustering parameters, converted by Fluid Inference", license: "CC BY 4.0"),
         Component(name: "llama.cpp", role: "Runs the language model on this iPhone", license: "MIT"),
         Component(name: "Qwen3 1.7B (GGUF Q4_K_M by bartowski)", role: "Writes minutes and answers Vidur questions", license: "Apache 2.0"),
     ]

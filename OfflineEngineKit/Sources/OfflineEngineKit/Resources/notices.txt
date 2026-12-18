@@ -774,7 +774,7 @@ Creative Commons may be contacted at creativecommons.org.
 
 
 Qwen model license
-Source: https://huggingface.co/Qwen/Qwen3-4B-GGUF/raw/bc640142c66e1fdd12af0bd68f40445458f3869b/LICENSE
+Source: https://huggingface.co/Qwen/Qwen3-1.7B/raw/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e/LICENSE
 
 
                                  Apache License
@@ -1153,7 +1153,7 @@ Source: https://huggingface.co/Qwen/Qwen3-4B-GGUF/raw/bc640142c66e1fdd12af0bd68f
 
 
 
-   Copyright 2025 Alibaba Cloud
+   Copyright 2024 Alibaba Cloud
 
 
 

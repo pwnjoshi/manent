@@ -1139,7 +1139,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 407 Swift 
 
 ### `Manent/Views/Settings/` — 19 files, 66 functions
 
-- **AboutAndLicensesView.swift** (90 lines) · types: `AboutAndLicensesView`, `Component`
+- **AboutAndLicensesView.swift** (91 lines) · types: `AboutAndLicensesView`, `Component`
 - **ContactsDirectoryView.swift** (174 lines) · types: `ContactsDirectoryView`, `ContactDraft`, `ContactEditSheet`
   functions: `row`, `subtitle`, `save`
 - **ExportAllMinutesView.swift** (219 lines) · types: `ExportAllFormat`, `ExportAllMinutesView`, `ExportShareItem`

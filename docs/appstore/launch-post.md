@@ -29,7 +29,7 @@ Honest limits:
 - Hindi quality is decent for clear speech and weaker with heavy background noise or fast code-switching.
 - It is a v1. I would like to hear what breaks.
 
-It is free. <App Store link>. Open-source licences are in Settings, About and Licences. Feedback and bug reports: <support email or issue link>.
+It is free. <App Store link>. Open-source licences are in Settings, About. Feedback and bug reports: <support email or issue link>.
 
 ## X / LinkedIn (short)
 

@@ -66,7 +66,7 @@ Laws on recording conversations differ by country and region. You are responsibl
 
 - Delete a single meeting inside the app.
 - Settings (Profile) > Delete All Data erases everything Manent stored on the device, including recordings, minutes, voice profiles and Vidur history.
-- Settings > Offline Analysis Models lets you remove downloaded models.
+- Settings (Profile) > Offline Models lets you remove downloaded models.
 - Deleting the app removes its data from the device.
 - Export All Minutes lets you keep a copy of your minutes before deleting.
 
@@ -86,4 +86,4 @@ Questions about privacy: `<SUPPORT EMAIL>`.
 
 ## Open-source software
 
-Manent includes open-source software and models. Licences are in the app under Settings > About and Licences.
+Manent includes open-source software and models. Licences are in the app under Settings (Profile) > About.

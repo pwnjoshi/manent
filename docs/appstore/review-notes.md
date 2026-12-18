@@ -7,7 +7,7 @@ Manent records meetings and writes minutes entirely on the device. There is no a
 
 HOW TO TEST
 1. Launch and tap through onboarding. Allow Microphone and Speech Recognition when asked. Calendar, Reminders and Camera are optional and only requested if you use those features.
-2. Models: the first analysis downloads the on-device models it needs (the app shows progress). You can also download them in advance from Settings (Profile) > Offline Analysis Models. Sizes: Whisper small about 489 MB, Whisper large about 629 MB, speaker model about 22 MB, minutes model (Qwen3 1.7B, Qwen_Qwen3-1.7B-Q4_K_M.gguf) about 1.3 GB. Use Wi-Fi. Models come from huggingface.co and each file is checked against a SHA-256 hash. This is the app's only network use.
+2. Models: the first analysis downloads the on-device models it needs (the app shows progress). You can also download them in advance from Settings (Profile) > Offline Models. Sizes: Whisper small about 489 MB, Whisper large about 629 MB, speaker model about 22 MB, minutes model (Qwen3 1.7B, Qwen_Qwen3-1.7B-Q4_K_M.gguf) about 1.3 GB. Use Wi-Fi. Models come from huggingface.co and each file is checked against a SHA-256 hash. This is the app's only network use.
 3. Tap Record, speak for 30 to 60 seconds (any language; Hindi and English are supported), then stop. Live captions appear while recording. Minutes are written on the device afterwards.
    - Suggested test audio if you prefer not to speak: play any short two-person conversation from another device near the microphone, or use Import Audio with an audio file from the Files app.
 4. Open the finished meeting to see the summary, decisions and action items, then try Export (PDF) and Vidur (ask "What were the action items?").

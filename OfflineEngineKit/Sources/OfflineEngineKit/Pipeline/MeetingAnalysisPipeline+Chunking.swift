@@ -7,8 +7,11 @@ extension MeetingAnalysisPipeline {
     /// line with its context, titles it and picks the owner, and only assignments and promises are kept. Returns nil
     /// when the session answers no step-1 call, so the reducer keeps its earlier task sources. A failed call for one
     /// window or one line is skipped, never fatal.
+    ///
+    /// It runs on the caller's actor (`isolation`), so the pipeline's model session never leaves the pipeline.
     static func findTasks(in turns: [AnalysisTurn], session: any MeetingAnalysisSession,
-                          participants: [String], cooling: TaskStepCooling = TaskStepCooling()) async throws -> [TaskFinding]? {
+                          participants: [String], cooling: TaskStepCooling = TaskStepCooling(),
+                          isolation: isolated (any Actor)? = #isolation) async throws -> [TaskFinding]? {
         let speakerNames = SpeakerNameInference.infer(turns: turns, participants: participants, speakerNames: [:])
         let lines = TaskFindingPlanner.lines(turns)
         var counts = TaskStepCounts()

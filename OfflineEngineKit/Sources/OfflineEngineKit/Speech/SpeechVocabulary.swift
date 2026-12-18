@@ -95,7 +95,8 @@ public enum SpeechPromptMode: String, Sendable, CaseIterable {
 
 enum SpeechPromptSettings {
     private static let lock = NSLock()
-    private static var stored: SpeechPromptMode?
+    /// Read and written only while holding `lock`.
+    nonisolated(unsafe) private static var stored: SpeechPromptMode?
 
     static var evaluationOverride: SpeechPromptMode? {
         get { lock.lock(); defer { lock.unlock() }; return stored }

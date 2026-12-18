@@ -1316,7 +1316,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
   functions: `isCaptionDisagreement`, `isUncoveredCaption`, `retryCaptionDisagreements`, `words`, `confirm`
 - **MeetingAnalysisPipeline+Checkpoints.swift** (116 lines)
   functions: `checkpointURL`, `preparationDirectory`, `preAnalysisURL`, `loadPreAnalysis`, `savePreAnalysis`, `removePreAnalysis`, `preparationURL`, `preparedWindows`, `savedCheckpoint`, `discardCheckpoint`, `discardCheckpointAndWait`, `removeCheckpoint`, `removeSavedWork`
-- **MeetingAnalysisPipeline+Chunking.swift** (185 lines)
+- **MeetingAnalysisPipeline+Chunking.swift** (188 lines)
   functions: `findTasks`, `modelCall`, `mark`, `fittedAnalysisChunks`, `fit`, `assignSpeakers`, `splitTurns`, `analysisChunks`, `inputBytes`
 - **MeetingAnalysisPipeline+Questions.swift** (58 lines)
   functions: `answer`, `rankedQuestionChunks`, `score`
@@ -1360,7 +1360,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
   functions: `canonical`, `isConfident`, `resolve`, `needsRedecode`, `confidence`, `scriptCounts`, `scriptContradicts`, `alternate`
 - **SpeechRegionPlanner.swift** (245 lines) · types: `SpeechRegion`, `SpeechRegionPlanner`, `Parameters`
   functions: `frameEnergies`, `speechMask`, `percentile`, `spans`, `merge`, `mergeShort`, `fits`, `quietestTime`, `split`, `pad`, `plan`, `missingIntervals`, `shifted`
-- **SpeechVocabulary.swift** (155 lines) · types: `SpeechVocabulary`, `Style`, `SpeechLanguageMemory`, `SpeechPromptMode`, `SpeechPromptSettings`, `SpeechRequest`, `SpeakerClusterMerge`
+- **SpeechVocabulary.swift** (156 lines) · types: `SpeechVocabulary`, `Style`, `SpeechLanguageMemory`, `SpeechPromptMode`, `SpeechPromptSettings`, `SpeechRequest`, `SpeakerClusterMerge`
   functions: `make`, `promptText`, `remember`, `apply`, `mergeExcess`
 
 ### `OfflineEngineKit/Text/` — 9 files, 72 functions

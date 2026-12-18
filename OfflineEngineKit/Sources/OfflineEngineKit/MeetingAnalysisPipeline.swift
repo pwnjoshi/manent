@@ -332,6 +332,9 @@ public actor MeetingAnalysisPipeline {
 
         preAnalyzing = true
         defer { preAnalyzing = false }
+        // Entering the gate asks the assistant's warm model to unload before this one loads.
+        OfflineProcessingGate.begin()
+        defer { OfflineProcessingGate.end() }
         try Task.checkCancellation()
         let folder = try await backend.verifiedFolder(profile)
         // The final pass may have started while this call was suspended; never
@@ -393,8 +396,9 @@ public actor MeetingAnalysisPipeline {
     /// Signals an active run to cancel and waits briefly for it to relinquish
     /// the meeting before destructive deletion continues.
     /// Recording-time work (a chunk transcription or the early analysis pass) holds its own model session.
-    /// A full run sets `running` first, so no new recording-time work starts, then waits for work already in
-    /// flight, so two large models are never resident at once.
+    /// Every entry point that loads a large model (a full run, a reprocess, a question, a voice sample) sets
+    /// `running` first, so no new recording-time work starts, then waits here for work already in flight, so
+    /// two large models are never resident at once.
     private func waitForRecordingWork(timeout: TimeInterval = 120) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while preAnalyzing || !preparingChunks.isEmpty {
@@ -427,6 +431,10 @@ public actor MeetingAnalysisPipeline {
         }
         running = true
         defer { running = false }
+        // Like a full run: let recording-time work finish and the assistant's warm model unload first.
+        try await waitForRecordingWork()
+        OfflineProcessingGate.begin()
+        defer { OfflineProcessingGate.end() }
         try checkConditions()
         guard let profile = try OfflineModelStore.profiles().first(where: { $0.id == model.rawValue }) else {
             throw OfflineError.unavailable("The offline analysis model is unavailable.")
@@ -509,6 +517,9 @@ public actor MeetingAnalysisPipeline {
         guard !running else { return nil }
         running = true
         defer { running = false }
+        try await waitForRecordingWork()
+        OfflineProcessingGate.begin()
+        defer { OfflineProcessingGate.end() }
         try checkConditions()
         guard let profile = try OfflineModelStore.profiles().first(where: { $0.id == "diarization" }) else {
             throw OfflineError.unavailable("Required offline model is missing from the manifest.")
@@ -628,7 +639,7 @@ public actor MeetingAnalysisPipeline {
             }
             lastStageTimings.transcriptionMs = elapsedMs(started)
             await backend.releaseSpeechEngine()
-            guard !checkpoint.turns.isEmpty else { throw OfflineError.unavailable("No speech was recognized. Your recording is preserved.") }
+            guard !checkpoint.turns.isEmpty else { throw OfflineError.noSpeech }
             checkpoint.stage = .speakers
             try save(checkpoint)
         }
@@ -649,6 +660,9 @@ public actor MeetingAnalysisPipeline {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
+                // A cancel can surface as another error, such as a model still being verified. Saving no speakers
+                // then would skip this stage for good on resume, so stop here instead.
+                try Task.checkCancellation()
                 rawSpans = []
                 lastSpeakerWarning = "Voices could not be separated. Minutes will continue with unnamed speakers."
             }
@@ -805,13 +819,13 @@ public actor MeetingAnalysisPipeline {
             try save(checkpoint)
         }
         guard Set(checkpoint.turns.map(\.id)).count == checkpoint.turns.count else {
-            throw OfflineError.unavailable("Transcript checkpoint IDs are invalid. Reanalyze the saved recording.")
+            throw OfflineError.checkpointInvalid("Transcript checkpoint IDs are invalid. Reanalyze the saved recording.")
         }
         let byID = Dictionary(uniqueKeysWithValues: checkpoint.turns.map { ($0.id, $0) })
         let chunks = try (checkpoint.chunkTurnIDs ?? []).map { ids in
             try ids.map { id in
                 guard let turn = byID[id] else {
-                    throw OfflineError.unavailable("Analysis checkpoint is invalid. Reanalyze the saved recording.")
+                    throw OfflineError.checkpointInvalid("Analysis checkpoint is invalid. Reanalyze the saved recording.")
                 }
                 return turn
             }
@@ -820,7 +834,7 @@ public actor MeetingAnalysisPipeline {
               checkpoint.analyzedChunks <= chunks.count, !chunks.isEmpty,
               chunks.allSatisfy({ !$0.isEmpty && Set($0.map(\.id)).count == $0.count }),
               Set(chunks.flatMap { $0.map(\.id) }) == Set(checkpoint.turns.map(\.id)) else {
-            throw OfflineError.unavailable("Analysis checkpoint is invalid. Preserve the recording and restart analysis.")
+            throw OfflineError.checkpointInvalid("Analysis checkpoint is invalid. Preserve the recording and restart analysis.")
         }
         let evidenceMapper = EvidenceMapper(turns: checkpoint.turns, translations: checkpoint.translations)
         for index in checkpoint.analyzedChunks..<chunks.count {
@@ -1072,7 +1086,7 @@ public actor MeetingAnalysisPipeline {
     private func checkConditions() throws {
         try Task.checkCancellation()
         guard !DeviceConditions.isTooWarm else {
-            throw OfflineError.unavailable("iPhone is too warm. Let it cool down, then resume analysis.")
+            throw OfflineError.tooWarm("iPhone is too warm. Let it cool down, then resume analysis.")
         }
     }
 }

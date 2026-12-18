@@ -48,6 +48,27 @@ final class MoMTests: XCTestCase {
 
     // MARK: Sidecar persistence
 
+    func testLockedFileIsReadLaterInsteadOfBeingReportedCorrupt() throws {
+        let id = UUID()
+        try MoMSidecarStore(fileURL: sidecarURL).update(id) { $0.venue = "Conf. Room 2" }
+
+        // The first read fails the way it does while the phone is locked after a background launch.
+        var locked = true
+        let store = MoMSidecarStore(fileURL: sidecarURL) { url in
+            if locked { throw CocoaError(.fileReadNoPermission) }
+            return try Data(contentsOf: url)
+        }
+        XCTAssertFalse(store.isEmpty)
+        XCTAssertThrowsError(try store.update(UUID()) { $0.venue = "Elsewhere" }) {
+            XCTAssertEqual($0 as? SidecarStoreError, .unavailable("Minutes of meeting"))
+        }
+
+        locked = false
+        XCTAssertEqual(store.sidecar(for: id).venue, "Conf. Room 2")
+        try store.update(UUID()) { $0.venue = "Elsewhere" }
+        XCTAssertEqual(MoMSidecarStore(fileURL: sidecarURL).sidecar(for: id).venue, "Conf. Room 2")
+    }
+
     func testSidecarRoundTripRemoveAndEraseAll() throws {
         let store = MoMSidecarStore(fileURL: sidecarURL)
         let id = UUID()

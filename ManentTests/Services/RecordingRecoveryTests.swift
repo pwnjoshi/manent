@@ -203,6 +203,30 @@ final class RecordingRecoveryTests: XCTestCase {
         XCTAssertNil(try store.load(meetingID: meetingID))
     }
 
+    func testDamagedJournalDoesNotStopRecoveryOfOtherTakes() throws {
+        let meeting = Meeting(title: "Design review", status: .recording)
+        container.mainContext.insert(meeting)
+        try container.mainContext.save()
+        let audioURL = documents.appendingPathComponent("Recordings/survivor.caf")
+        try writeAudio(to: audioURL, frameCount: 12_000)
+        _ = try store.createBeforeRecording(meetingID: meeting.id, audioURL: audioURL)
+        _ = try store.transition(meetingID: meeting.id, to: .recording, duration: 3)
+        let damaged = recovery.appendingPathComponent("\(UUID().uuidString).json")
+        try Data("{ not a journal".utf8).write(to: damaged)
+
+        let loaded = try store.loadAll()
+        XCTAssertEqual(loaded.journals.map(\.meetingID), [meeting.id])
+        XCTAssertEqual(loaded.unreadable, 1)
+
+        let report = try coordinator().recoverInterruptedRecordings()
+
+        XCTAssertEqual(report.recovered.map(\.meetingID), [meeting.id])
+        XCTAssertEqual(report.failedCount, 1)
+        XCTAssertEqual(meeting.audioFileURL, audioURL)
+        // The damaged file stays for a later attempt instead of being deleted.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: damaged.path))
+    }
+
     private func coordinator() -> RecordingRecoveryCoordinator {
         RecordingRecoveryCoordinator(modelContext: container.mainContext, store: store)
     }

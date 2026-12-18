@@ -19,34 +19,34 @@ extension MeetingDetailViewModel {
     }
     
     public func endScrubbing() {
-        playbackService?.seek(to: playbackTime)
+        loadedPlayer?.seek(to: playbackTime)
     }
     
     public func updateScrubPosition(ratio: Double) {
         let clampedRatio = max(0.0, min(1.0, ratio))
         playbackTime = clampedRatio * totalDuration
-        playbackService?.seek(to: playbackTime)
+        loadedPlayer?.seek(to: playbackTime)
     }
     
     public func skipForward(seconds: Double = 15.0) {
         let target = playbackTime + seconds
         if target >= totalDuration {
             playbackTime = totalDuration
-            playbackService?.seek(to: totalDuration)
+            loadedPlayer?.seek(to: totalDuration)
             if isPlaying {
                 playbackService?.pause()
                 _isPlayingInternal = false
             }
         } else {
             playbackTime = target
-            playbackService?.seek(to: target)
+            loadedPlayer?.seek(to: target)
         }
     }
     
     public func skipBackward(seconds: Double = 15.0) {
         let target = max(0.0, playbackTime - seconds)
         playbackTime = target
-        playbackService?.seek(to: target)
+        loadedPlayer?.seek(to: target)
     }
     
     public func cyclePlaybackSpeed() {
@@ -62,7 +62,7 @@ extension MeetingDetailViewModel {
     
     public func handleAudioPlaybackDidFinish() {
         playbackTime = 0.0
-        playbackService?.seek(to: 0.0)
+        loadedPlayer?.seek(to: 0.0)
         playbackService?.pause()
         _isPlayingInternal = false
     }
@@ -84,15 +84,14 @@ extension MeetingDetailViewModel {
         let targetTime = min(segment.startTime, totalDuration)
         playbackTime = targetTime
         activeSegmentId = segment.id
-        playbackService?.seek(to: targetTime)
-        try? playbackService?.play()
-        _isPlayingInternal = true
+        loadedPlayer?.seek(to: targetTime)
+        startPlayback()
     }
     
     public func seek(to time: TimeInterval) {
         let clamped = max(0.0, min(time, totalDuration))
         playbackTime = clamped
-        playbackService?.seek(to: clamped)
+        loadedPlayer?.seek(to: clamped)
         updatePlaybackTime(clamped)
     }
     
@@ -101,8 +100,24 @@ extension MeetingDetailViewModel {
             playbackService?.pause()
             _isPlayingInternal = false
         } else {
-            try? playbackService?.play()
+            startPlayback()
+        }
+    }
+
+    /// Starts playback and shows playing only when the player actually started; a recording that cannot be
+    /// played shows the missing-audio alert instead of a play state with no sound.
+    func startPlayback() {
+        prepareAudio()
+        guard let playbackService else {
             _isPlayingInternal = true
+            return
+        }
+        do {
+            try playbackService.play()
+            _isPlayingInternal = true
+        } catch {
+            _isPlayingInternal = false
+            isShowingAudioMissingAlert = true
         }
     }
 

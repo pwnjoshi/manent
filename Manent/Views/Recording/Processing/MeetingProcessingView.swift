@@ -55,6 +55,8 @@ public struct MeetingProcessingView: View {
 
     public init(meetingId: UUID, viewModel: ProcessingPipelineViewModel? = nil) {
         self.meetingId = meetingId
+        // Only this meeting: an unfiltered query would redraw the screen whenever any meeting changes.
+        _meetings = Query(filter: #Predicate<Meeting> { $0.id == meetingId })
         self._viewModel = State(initialValue: viewModel ?? ProcessingPipelineViewModel(meetingId: meetingId))
     }
 

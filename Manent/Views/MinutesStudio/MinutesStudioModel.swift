@@ -11,6 +11,8 @@ final class MinutesStudioModel {
     let store: MinutesStudioStore
     let records: MeetingRecordStore
     private(set) var config: MinutesStudioConfig
+    /// Set when a change could not be saved; the change is not applied.
+    var errorText: String?
 
     @ObservationIgnored private var cachedLetterheadID: String?
     @ObservationIgnored private var cachedLetterheadImage: UIImage?
@@ -92,8 +94,12 @@ final class MinutesStudioModel {
         var next = config
         change(&next)
         guard next != config else { return }
-        config = next
-        store.save(next, for: meeting.id)
+        do {
+            try store.save(next, for: meeting.id)
+            config = next
+        } catch {
+            errorText = error.localizedDescription
+        }
     }
 
     func selectMeetingType(_ type: MinutesMeetingType) {
@@ -157,14 +163,20 @@ final class MinutesStudioModel {
     }
 
     func deleteCustomTemplate(_ template: MinutesCustomTemplate) {
-        store.deleteTemplate(id: template.id)
+        do { try store.deleteTemplate(id: template.id) } catch {
+            errorText = error.localizedDescription
+            return
+        }
         if config.templateID == template.id.uuidString {
             selectTemplate(.projectReview)
         }
     }
 
     func deleteCustomLetterhead(_ letterhead: MinutesCustomLetterhead) {
-        store.deleteLetterhead(id: letterhead.id)
+        do { try store.deleteLetterhead(id: letterhead.id) } catch {
+            errorText = error.localizedDescription
+            return
+        }
         if config.letterheadID == letterhead.id.uuidString {
             selectLetterhead(id: MinutesBuiltInLetterhead.plain.rawValue)
         }

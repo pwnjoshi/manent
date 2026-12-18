@@ -38,7 +38,9 @@ struct MinutesStudioSettingsView: View {
                                 }
                                 Spacer()
                                 Button("Delete", systemImage: "trash", role: .destructive) {
-                                    studio.deleteTemplate(id: template.id)
+                                    do { try studio.deleteTemplate(id: template.id) } catch {
+                                        errorMessage = error.localizedDescription
+                                    }
                                 }
                                 .labelStyle(.iconOnly)
                                 .frame(minWidth: 44, minHeight: 44)

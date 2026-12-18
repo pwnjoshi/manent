@@ -520,7 +520,7 @@ struct MoMDocumentScreen: View {
             var config = services.minutesStudio.config(for: meeting.id) ?? MinutesStudioConfig.standard()
             config.meetingType = style.meetingType
             config.format = style.studioFormat
-            services.minutesStudio.save(config, for: meeting.id)
+            try services.minutesStudio.save(config, for: meeting.id)
         } catch {
             errorMessage = error.localizedDescription
         }

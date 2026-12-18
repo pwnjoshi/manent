@@ -149,15 +149,26 @@ public final class RecordingTakeJournalStore {
         return try decode(at: url, expectedMeetingID: meetingID)
     }
 
-    public func loadAll() throws -> [RecordingTakeJournal] {
-        guard fileManager.fileExists(atPath: recoveryRoot.path) else { return [] }
+    /// Every journal that can be read, oldest first, and how many could not be read. An unreadable journal
+    /// is left in place and logged, so one damaged file cannot hide the other interrupted takes.
+    public func loadAll() throws -> (journals: [RecordingTakeJournal], unreadable: Int) {
+        guard fileManager.fileExists(atPath: recoveryRoot.path) else { return ([], 0) }
         let urls = try fileManager.contentsOfDirectory(
             at: recoveryRoot,
             includingPropertiesForKeys: [.isRegularFileKey],
             options: [.skipsHiddenFiles]
         ).filter { $0.pathExtension.lowercased() == "json" }
-        return try urls.map { try decode(at: $0, expectedMeetingID: nil) }
-            .sorted { $0.startedAt < $1.startedAt }
+        var journals: [RecordingTakeJournal] = []
+        var unreadable = 0
+        for url in urls {
+            do {
+                journals.append(try decode(at: url, expectedMeetingID: nil))
+            } catch {
+                unreadable += 1
+                logger.error("Skipped an unreadable recording recovery journal")
+            }
+        }
+        return (journals.sorted { $0.startedAt < $1.startedAt }, unreadable)
     }
 
     @discardableResult

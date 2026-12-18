@@ -135,7 +135,7 @@ final class DataLifecycleTests: XCTestCase {
         try fixture.records.update(kept.id) { $0.keptPrivate = true }
         try fixture.responses.record(TaskResponse(kind: .confirmed), for: actionID)
         fixture.prep.update(doomed.id) { $0.calendarEventID = "event" }
-        fixture.studio.save(.standard(), for: doomed.id)
+        try fixture.studio.save(.standard(), for: doomed.id)
         _ = try fixture.studio.saveCurrentSetup(named: "Global template", from: .standard())
         fixture.approvals.add(MinutesApprovalRecord(meetingID: doomed.id, reviewerName: "A", reviewerEmail: nil,
                                                     channel: .shareSheet, versionTag: "12345678"))
@@ -234,7 +234,7 @@ final class DataLifecycleTests: XCTestCase {
         let actionID = try XCTUnwrap(meeting.actionItems.first?.id)
         try fixture.responses.record(TaskResponse(kind: .correctionRequested, correctionText: "Private"), for: actionID)
         fixture.prep.update(meeting.id) { $0.calendarEventID = "private-event" }
-        fixture.studio.save(.standard(), for: meeting.id)
+        try fixture.studio.save(.standard(), for: meeting.id)
         _ = try fixture.studio.saveCurrentSetup(named: "Private template", from: .standard())
         let externalAssets = root.appendingPathComponent("ImportFixtures", isDirectory: true)
         let templateSource = externalAssets.appendingPathComponent("private-template.pdf")

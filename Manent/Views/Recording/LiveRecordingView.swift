@@ -18,6 +18,8 @@ public struct LiveRecordingView: View {
     @State private var showsLiveTranscript = true
     @State private var showsMicrophonePrimer = false
     @State private var cardTab: LiveCardTab = .transcript
+    /// Keeps the screen awake while the take runs, alongside any processing that holds the same lock.
+    @State private var wakeHold: ScreenWakeLock.Hold?
     /// Microphone, silence, battery and storage watch for the notices in `RecordingNoticesModifier`.
     @State private var conditions = RecordingConditionsMonitor()
     /// "Let Everyone Know" before the first take.
@@ -44,7 +46,7 @@ public struct LiveRecordingView: View {
         recordingWithSheets
         .onAppear {
             // Keep the screen awake while this page is up and recording.
-            UIApplication.shared.isIdleTimerDisabled = true
+            holdScreenAwake()
         }
         .task {
             do {
@@ -59,8 +61,8 @@ public struct LiveRecordingView: View {
             } catch { viewModel.errorMessage = error.localizedDescription }
         }
         .onDisappear {
-            // Processing that starts right after Stop keeps the screen awake through the wake lock.
-            ScreenWakeLock.shared.allowSleep()
+            // Processing that starts right after Stop keeps the screen awake through its own hold.
+            releaseScreenWake()
             if automaticallyStartsSession { viewModel.leaveSession() }
         }
     }
@@ -458,10 +460,19 @@ public struct LiveRecordingView: View {
     private func updateIdleTimer(for state: RecordingState) {
         switch state {
         case .preparing, .recording, .paused, .interrupted:
-            UIApplication.shared.isIdleTimerDisabled = true
+            holdScreenAwake()
         case .idle, .stopping, .stopped, .stoppedUnsaved, .saveFailed, .saved:
-            ScreenWakeLock.shared.allowSleep()
+            releaseScreenWake()
         }
+    }
+
+    private func holdScreenAwake() {
+        if wakeHold == nil { wakeHold = ScreenWakeLock.shared.hold() }
+    }
+
+    private func releaseScreenWake() {
+        wakeHold?.release()
+        wakeHold = nil
     }
 
     /// Starts the take, first asking for microphone access when iOS has not asked yet.

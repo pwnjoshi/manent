@@ -80,7 +80,7 @@ public struct SpeakerSpan: Codable, Sendable {
     }
 }
 
-/// Holds at most one loaded Whisper engine. 	ake hands it out exclusively, so two
+/// Holds at most one loaded Whisper engine. `take` hands it out exclusively, so two
 /// concurrent transcriptions never share an engine; the second simply loads its own.
 private final class SpeechEngineCache: @unchecked Sendable {
     private let lock = NSLock()
@@ -117,7 +117,7 @@ private final class SpeechEngineCache: @unchecked Sendable {
         return engine
     }
 
-    /// True only for the first load of older in this process.
+    /// True only for the first load of `folder` in this process.
     func claimPrewarm(folder: String) -> Bool {
         lock.lock(); defer { lock.unlock() }
         return prewarmed.insert(folder).inserted

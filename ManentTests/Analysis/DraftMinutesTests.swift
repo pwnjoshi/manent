@@ -101,6 +101,42 @@ final class DraftMinutesTests: XCTestCase {
         XCTAssertFalse(DraftMinutesState.isImproving(meeting), "a failed run is not improving anything")
     }
 
+    func testEngineErrorsMapToTheirFailureByTypeNotByWording() async throws {
+        let cases: [(OfflineError, AnalysisFailureCode)] = [
+            (.noSpeech, .noSpeech),
+            (.tooWarm("Any wording at all"), .resourceConstrained),
+            (.checkpointInvalid("Any wording at all"), .checkpointCorrupt),
+            // Text that mentions memory is no longer read as a resource problem.
+            (.unavailable("The memory of the last meeting is invalid"), .processingFailed)
+        ]
+        for (error, expected) in cases {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let audio = try Self.silentAudio(in: root)
+            let profiles = ["whisper-large", "diarization", VidurModel.fast.rawValue].map {
+                ModelProfile(id: $0, name: $0, revision: "test-r1", files: [])
+            }
+            let models = OfflineModelStore(rootDirectory: root.appendingPathComponent("models"))
+            let source = root.appendingPathComponent("model-source")
+            try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+            for profile in profiles { try await models.repair(profile, fromVerifiedDirectory: source) }
+            let meeting = Meeting(id: UUID(), title: "Choir rota", status: .processing, audioFileURL: audio)
+            context.insert(meeting)
+            try context.save()
+            let coordinator = AnalysisCoordinator(context: context,
+                jobs: AnalysisJobStore(fileURL: root.appendingPathComponent("jobs.json")),
+                pipeline: DraftingTestPipeline(failsAfterFirstDraft: true, injectedError: error) { _ in },
+                models: models, profilesProvider: { profiles })
+
+            do {
+                _ = try await coordinator.run(meetingID: meeting.id, languageCode: "en", model: .fast, owner: .foreground)
+                XCTFail("The fake pipeline fails after its first draft")
+            } catch AnalysisCoordinatorError.failed(let failure) {
+                XCTAssertEqual(failure.code, expected, "\(error)")
+            }
+        }
+    }
+
     // MARK: Improving line
 
     func testImprovingOnlyWhileTheMinutesStageRunsWithADraft() {
@@ -218,11 +254,15 @@ private final class DraftRecorder {
 /// Plays the stages and hands over drafts the way the real pipeline does, without models.
 private actor DraftingTestPipeline: AnalysisPipelineRunning {
     private let failsAfterFirstDraft: Bool
+    private let injectedError: OfflineError
     private let onDraft: @MainActor @Sendable (MinutesDraftStep) -> Void
     private var checkpoint: MeetingAnalysisCheckpoint?
 
-    init(failsAfterFirstDraft: Bool = false, onDraft: @escaping @MainActor @Sendable (MinutesDraftStep) -> Void) {
+    init(failsAfterFirstDraft: Bool = false,
+         injectedError: OfflineError = .unavailable("Injected failure after the first draft"),
+         onDraft: @escaping @MainActor @Sendable (MinutesDraftStep) -> Void) {
         self.failsAfterFirstDraft = failsAfterFirstDraft
+        self.injectedError = injectedError
         self.onDraft = onDraft
     }
 
@@ -256,7 +296,7 @@ private actor DraftingTestPipeline: AnalysisPipelineRunning {
         await progress(.analysis)
         await draftReady(draft, .transcript)
         await onDraft(.transcript)
-        if failsAfterFirstDraft { throw OfflineError.unavailable("Injected failure after the first draft") }
+        if failsAfterFirstDraft { throw injectedError }
         draft.chunkTurnIDs = [turns.map(\.id)]
         draft.analysis = [LocalAnalysisResult(discussion: [], decisions: [], tasks: [])]
         draft.analyzedChunks = 1

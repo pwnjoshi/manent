@@ -473,6 +473,17 @@ final class MeetingDetailViewModelTests: XCTestCase {
         XCTAssertEqual(mockPlaybackService.currentTime, sut.transcriptSegments.last?.startTime)
     }
     
+    /// A player that cannot start shows the missing-audio alert instead of a playing state with no sound.
+    func testPlayThatFailsDoesNotShowPlaying() throws {
+        mockPlaybackService.shouldThrowError = .invalidState("Audio player has not been loaded.")
+
+        sut.togglePlayPause()
+
+        XCTAssertFalse(sut._isPlayingInternal)
+        XCTAssertFalse(sut.isPlaying)
+        XCTAssertTrue(sut.isShowingAudioMissingAlert)
+    }
+
     /// Tier 2: Feature 43 - Validates tap-to-seek when audio file is missing displays non-fatal warning.
     func test_tier2_feature43_tapToSeekWhenAudioFileMissingDisplaysError() throws {
         sut.meeting?.audioFileURL = nil

@@ -51,10 +51,14 @@ public struct PendingRecordingRecovery: Identifiable, Sendable, Equatable {
 public struct RecordingRecoveryReport: Sendable, Equatable {
     public let recovered: [RecoveredRecordingNotice]
     public let pending: [PendingRecordingRecovery]
+    /// Takes that could not be checked this time, such as an unreadable journal. Their files are kept,
+    /// so the next launch tries them again.
+    public let failedCount: Int
 
-    public init(recovered: [RecoveredRecordingNotice], pending: [PendingRecordingRecovery]) {
+    public init(recovered: [RecoveredRecordingNotice], pending: [PendingRecordingRecovery], failedCount: Int = 0) {
         self.recovered = recovered
         self.pending = pending
+        self.failedCount = failedCount
     }
 }
 
@@ -80,55 +84,64 @@ public final class RecordingRecoveryCoordinator {
         var recovered: [RecoveredRecordingNotice] = []
         var pending: [PendingRecordingRecovery] = []
 
-        for originalJournal in try store.loadAll() {
-            var journal = originalJournal
-            let audioURL = try store.audioURL(for: journal)
-            let meeting = try fetchMeeting(journal.meetingID)
-
-            if let meeting, meetingOwns(meeting, journal: journal, audioURL: audioURL) {
-                try store.remove(meetingID: journal.meetingID)
-                logger.notice("Cleared a completed recording recovery journal")
-                continue
-            }
-
-            guard fileManager.fileExists(atPath: audioURL.path) else {
-                let reason: PendingRecordingRecoveryReason = journal.failureCode == "audio_unreadable"
-                    || journal.failureCode == "audio_empty"
-                    || journal.failureCode == "audio_duration_invalid"
-                    || journal.failureCode == "audio_invalid" ? .invalidAudio : .audioMissing
-                pending.append(PendingRecordingRecovery(journal: journal, reason: reason))
-                continue
-            }
-
-            let info: CanonicalRecordingInfo
+        let loaded = try store.loadAll()
+        var failedCount = loaded.unreadable
+        for originalJournal in loaded.journals {
+            // One take that cannot be recovered must not stop the others.
             do {
-                info = try CanonicalRecordingValidator.validate(audioURL, fileManager: fileManager)
+                var journal = originalJournal
+                let audioURL = try store.audioURL(for: journal)
+                let meeting = try fetchMeeting(journal.meetingID)
+
+                if let meeting, meetingOwns(meeting, journal: journal, audioURL: audioURL) {
+                    try store.remove(meetingID: journal.meetingID)
+                    logger.notice("Cleared a completed recording recovery journal")
+                    continue
+                }
+
+                guard fileManager.fileExists(atPath: audioURL.path) else {
+                    let reason: PendingRecordingRecoveryReason = journal.failureCode == "audio_unreadable"
+                        || journal.failureCode == "audio_empty"
+                        || journal.failureCode == "audio_duration_invalid"
+                        || journal.failureCode == "audio_invalid" ? .invalidAudio : .audioMissing
+                    pending.append(PendingRecordingRecovery(journal: journal, reason: reason))
+                    continue
+                }
+
+                let info: CanonicalRecordingInfo
+                do {
+                    info = try CanonicalRecordingValidator.validate(audioURL, fileManager: fileManager)
+                } catch {
+                    _ = try store.quarantineInvalidAudio(for: journal, validationCode: validationCode(for: error))
+                    journal = try store.load(meetingID: journal.meetingID) ?? journal
+                    pending.append(PendingRecordingRecovery(journal: journal, reason: .invalidAudio))
+                    continue
+                }
+
+                if journal.state != .persisted {
+                    journal = try store.transition(
+                        meetingID: journal.meetingID,
+                        to: .validated,
+                        duration: info.duration,
+                        failureCode: journal.failureCode
+                    )
+                }
+                guard let meeting else {
+                    pending.append(PendingRecordingRecovery(journal: journal, reason: .meetingMissing))
+                    continue
+                }
+
+                try attach(audioURL: audioURL, info: info, journal: journal, to: meeting)
+                recovered.append(RecoveredRecordingNotice(meetingID: meeting.id, duration: info.duration))
+                logger.notice("Recovered an interrupted recording; duration=\(info.duration, privacy: .public)")
             } catch {
-                _ = try store.quarantineInvalidAudio(for: journal, validationCode: validationCode(for: error))
-                journal = try store.load(meetingID: journal.meetingID) ?? journal
-                pending.append(PendingRecordingRecovery(journal: journal, reason: .invalidAudio))
-                continue
+                if context.hasChanges { context.rollback() }
+                failedCount += 1
+                logger.error("Could not recover an interrupted recording; it stays for the next launch")
             }
-
-            if journal.state != .persisted {
-                journal = try store.transition(
-                    meetingID: journal.meetingID,
-                    to: .validated,
-                    duration: info.duration,
-                    failureCode: journal.failureCode
-                )
-            }
-            guard let meeting else {
-                pending.append(PendingRecordingRecovery(journal: journal, reason: .meetingMissing))
-                continue
-            }
-
-            try attach(audioURL: audioURL, info: info, journal: journal, to: meeting)
-            recovered.append(RecoveredRecordingNotice(meetingID: meeting.id, duration: info.duration))
-            logger.notice("Recovered an interrupted recording; duration=\(info.duration, privacy: .public)")
         }
 
-        return RecordingRecoveryReport(recovered: recovered, pending: pending)
+        return RecordingRecoveryReport(recovered: recovered, pending: pending, failedCount: failedCount)
     }
 
     public func recoverAsNewMeeting(_ pending: PendingRecordingRecovery) throws -> RecoveredRecordingNotice {
@@ -180,7 +193,12 @@ public final class RecordingRecoveryCoordinator {
         meeting.duration = info.duration
         meeting.status = .processing
         meeting.analysisPhase = .ready
-        try context.save()
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
 
         guard let saved = try fetchMeeting(meeting.id),
               meetingOwns(saved, journal: journal, audioURL: audioURL),
@@ -247,7 +265,9 @@ public final class RecordingRecoveryCenter {
             pending = report.pending.first
             pendingCount = report.pending.count
             if pending != nil { isPresentingPending = true }
-            errorMessage = nil
+            errorMessage = report.failedCount > 0
+                ? "Some interrupted recordings could not be checked. Manent will try again next time it opens."
+                : nil
         } catch {
             errorMessage = error.localizedDescription
         }

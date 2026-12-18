@@ -117,7 +117,8 @@ public enum MeetingAttendanceBook {
         // Minutes Studio keeps its own copy for the documents it lays out.
         if var config = studio.config(for: meeting.id) {
             config.attendance[key] = status.studioStatus
-            studio.save(config, for: meeting.id)
+            // Like the sidecar above, a failed write leaves the earlier value in place.
+            try? studio.save(config, for: meeting.id)
         }
     }
 

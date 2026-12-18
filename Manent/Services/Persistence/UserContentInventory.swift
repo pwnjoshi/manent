@@ -3,10 +3,13 @@ import Foundation
 /// Raised when a per-meeting sidecar file cannot be read, so deletion stops instead of guessing.
 public enum SidecarStoreError: LocalizedError, Equatable {
     case corrupt(String)
+    /// The file exists but cannot be read yet, usually because iPhone has not been unlocked since it started.
+    case unavailable(String)
 
     public var errorDescription: String? {
         switch self {
         case .corrupt(let name): return "\(name) is unreadable. It was preserved rather than partially deleting unrelated records."
+        case .unavailable(let name): return "\(name) cannot be opened until iPhone is unlocked. Unlock it and try again."
         }
     }
 }

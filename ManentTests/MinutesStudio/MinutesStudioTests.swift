@@ -108,13 +108,13 @@ final class MinutesStudioTests: XCTestCase {
 
     // MARK: Store
 
-    func testStorePersistsConfigPerMeeting() {
+    func testStorePersistsConfigPerMeeting() throws {
         let meetingID = UUID()
         var config = MinutesStudioConfig.standard()
         config.format = .officeActionRecord
         let store = makeStore()
         XCTAssertNil(store.config(for: meetingID))
-        store.save(config, for: meetingID)
+        try store.save(config, for: meetingID)
 
         let reloaded = makeStore()
         XCTAssertEqual(reloaded.config(for: meetingID)?.format, .officeActionRecord)
@@ -145,7 +145,7 @@ final class MinutesStudioTests: XCTestCase {
         let stored = try XCTUnwrap(store.templateFileURL(template))
         XCTAssertTrue(FileManager.default.fileExists(atPath: stored.path))
 
-        store.deleteTemplate(id: template.id)
+        try store.deleteTemplate(id: template.id)
         XCTAssertTrue(store.templates.isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: stored.path))
     }
@@ -172,7 +172,7 @@ final class MinutesStudioTests: XCTestCase {
         let pdf = try store.addLetterhead(from: try makeFile(named: "head.pdf"))
         XCTAssertTrue(pdf.isPDF)
 
-        store.deleteLetterhead(id: letterhead.id)
+        try store.deleteLetterhead(id: letterhead.id)
         XCTAssertFalse(FileManager.default.fileExists(atPath: stored.path))
         XCTAssertEqual(store.letterheads.count, 1)
     }

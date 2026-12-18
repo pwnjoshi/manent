@@ -3,6 +3,11 @@ import Observation
 
 /// JSON file in Application Support holding `MoMSidecar` keyed by meeting id.
 /// Writes are atomic and file-protected; a corrupt file is reported instead of replaced.
+///
+/// The file is read on first use, not at launch. iOS can launch the app in the background for processing
+/// while the phone is locked, when the file cannot be read yet; a read that fails is retried on the next use
+/// instead of marking the store corrupt, and changes are refused until the records have been read, so a
+/// write can never replace the saved records with an empty set.
 @Observable
 @MainActor
 final class MoMSidecarStore {
@@ -10,6 +15,8 @@ final class MoMSidecarStore {
 
     @ObservationIgnored private let fileURL: URL?
     @ObservationIgnored private var loadFailure: String?
+    @ObservationIgnored private var isLoaded = false
+    @ObservationIgnored private let read: (URL) throws -> Data
     private var records: [String: MoMSidecar] = [:]
 
     nonisolated static func defaultFileURL() -> URL? {
@@ -17,21 +24,42 @@ final class MoMSidecarStore {
             .appendingPathComponent("Manent/MinutesOfMeeting.json")
     }
 
-    /// Pass `nil` for an in-memory store (tests).
-    init(fileURL: URL? = MoMSidecarStore.defaultFileURL()) {
+    /// Pass `nil` for an in-memory store (tests). `read` is replaceable so tests can simulate a locked phone.
+    init(fileURL: URL? = MoMSidecarStore.defaultFileURL(),
+         read: @escaping (URL) throws -> Data = { try Data(contentsOf: $0) }) {
         self.fileURL = fileURL
-        if let fileURL, FileManager.default.fileExists(atPath: fileURL.path) {
-            do { records = try JSONDecoder().decode([String: MoMSidecar].self, from: Data(contentsOf: fileURL)) }
-            catch { loadFailure = error.localizedDescription }
+        self.read = read
+        loadIfNeeded()
+    }
+
+    /// Reads the file once it can be read. A read error leaves the store unloaded so the next use retries;
+    /// only content that cannot be decoded marks the store corrupt.
+    private func loadIfNeeded() {
+        guard !isLoaded else { return }
+        guard let fileURL, FileManager.default.fileExists(atPath: fileURL.path) else {
+            isLoaded = true
+            return
         }
+        guard let data = try? read(fileURL) else { return }
+        do { records = try JSONDecoder().decode([String: MoMSidecar].self, from: data) }
+        catch { loadFailure = error.localizedDescription }
+        isLoaded = true
+    }
+
+    /// Throws unless the saved records are in memory and safe to change.
+    private func requireWritable() throws {
+        loadIfNeeded()
+        guard isLoaded else { throw SidecarStoreError.unavailable("Minutes of meeting") }
+        if loadFailure != nil { throw SidecarStoreError.corrupt("Minutes of meeting") }
     }
 
     func sidecar(for meetingID: UUID) -> MoMSidecar {
-        records[meetingID.uuidString] ?? MoMSidecar()
+        loadIfNeeded()
+        return records[meetingID.uuidString] ?? MoMSidecar()
     }
 
     func update(_ meetingID: UUID, _ change: (inout MoMSidecar) -> Void) throws {
-        if loadFailure != nil { throw SidecarStoreError.corrupt("Minutes of meeting") }
+        try requireWritable()
         let key = meetingID.uuidString
         let previous = records[key]
         var updated = previous ?? MoMSidecar()
@@ -62,7 +90,7 @@ final class MoMSidecarStore {
     }
 
     func remove(meetingID: UUID) throws {
-        if loadFailure != nil { throw SidecarStoreError.corrupt("Minutes of meeting") }
+        try requireWritable()
         let key = meetingID.uuidString
         guard let previous = records.removeValue(forKey: key) else { return }
         do { try persist() }
@@ -80,18 +108,24 @@ final class MoMSidecarStore {
                 try FileManager.default.removeItem(at: fileURL)
             }
             loadFailure = nil
+            isLoaded = true
         } catch {
             records = previous
             throw error
         }
     }
 
-    var isEmpty: Bool { records.isEmpty }
+    /// False while the file exists but has not been read yet, so callers never treat unread records as none.
+    var isEmpty: Bool {
+        loadIfNeeded()
+        return isLoaded && records.isEmpty
+    }
 
     private func persist() throws {
         guard let fileURL else { return }
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(records)
-        try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        // Readable after the first unlock, like the other meeting files, so background processing can open it.
+        try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }

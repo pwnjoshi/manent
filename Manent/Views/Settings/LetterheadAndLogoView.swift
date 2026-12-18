@@ -36,8 +36,12 @@ struct LetterheadAndLogoView: View {
                     }
                     .swipeActions(edge: .trailing) {
                         Button("Remove", role: .destructive) {
-                            studio.deleteLetterhead(id: letterhead.id)
-                            refreshPreview()
+                            do {
+                                try studio.deleteLetterhead(id: letterhead.id)
+                                refreshPreview()
+                            } catch {
+                                errorMessage = error.localizedDescription
+                            }
                         }
                     }
                 }

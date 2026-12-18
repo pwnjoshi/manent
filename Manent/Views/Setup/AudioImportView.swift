@@ -5,7 +5,9 @@ import UniformTypeIdentifiers
 
 /// Audio file import view with drop-zone, fileImporter, status indicator, and transcription trigger
 public struct AudioImportView: View {
-    @Bindable var viewModel: MeetingSetupViewModel
+    // @State keeps the first model for the sheet's lifetime; a parent redraw that builds a new one
+    // must not wipe what the user has typed.
+    @State var viewModel: MeetingSetupViewModel
     public var onImportComplete: ((Meeting) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     
@@ -24,7 +26,7 @@ public struct AudioImportView: View {
     @State private var isNewSeriesPresented = false
     
     public init(viewModel: MeetingSetupViewModel = MeetingSetupViewModel(), onImportComplete: ((Meeting) -> Void)? = nil) {
-        self.viewModel = viewModel
+        _viewModel = State(initialValue: viewModel)
         self.onImportComplete = onImportComplete
     }
     

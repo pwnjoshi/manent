@@ -105,7 +105,7 @@ struct OfflineAnalysisModelsView: View {
         } message: {
             Text("Future analysis will need this model again. Existing meetings keep their audio, transcripts, and minutes.")
         }
-        .onDisappear { operation?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { operation?.cancel() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { operation?.cancel() }
         }
@@ -207,9 +207,10 @@ struct OfflineAnalysisModelsView: View {
         guard activeModelID == nil else { return }
         activeModelID = profile.id
         message = ""
-        UIApplication.shared.isIdleTimerDisabled = true
+        // A download keeps the screen awake; the hold ends when the download ends or is cancelled.
+        let wakeHold = ScreenWakeLock.shared.hold()
         operation = Task { @MainActor in
-            defer { activeModelID = nil; UIApplication.shared.isIdleTimerDisabled = false }
+            defer { activeModelID = nil; wakeHold.release() }
             do {
                 switch readiness[profile.id] ?? .absent {
                 case .corrupt, .incompatible:

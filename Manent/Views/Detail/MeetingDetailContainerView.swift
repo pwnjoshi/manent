@@ -15,11 +15,11 @@ public struct MeetingDetailContainerView: View {
 
     public init(meetingId: UUID) {
         self.meetingId = meetingId
+        // Only this meeting: an unfiltered query would redraw the screen whenever any meeting changes.
+        _meetings = Query(filter: #Predicate<Meeting> { $0.id == meetingId })
     }
 
-    private var meeting: Meeting? {
-        meetings.first(where: { $0.id == meetingId })
-    }
+    private var meeting: Meeting? { meetings.first }
 
     private var reviewState: ReviewStateRecord? {
         try? reviewStore.record(for: meetingId)

@@ -97,12 +97,13 @@ public final class MeetingDetailViewModel {
     }
     
     var _isPlayingInternal: Bool = false
+    @ObservationIgnored var hasLoadedAudio = false
     public var isPlaying: Bool {
         get { playbackService?.isPlaying ?? _isPlayingInternal }
         set {
             _isPlayingInternal = newValue
             if newValue {
-                try? playbackService?.play()
+                startPlayback()
             } else {
                 playbackService?.pause()
             }
@@ -180,8 +181,24 @@ public final class MeetingDetailViewModel {
             self.meeting = try? context.fetch(desc).first
         }
         
-        if let meeting = self.meeting, let audioURL = meeting.resolvedAudioFileURL {
-            try? self.playbackService?.loadAudio(url: audioURL)
+        // Audio is loaded by `prepareAudio()`, not here: SwiftUI can build this model on every redraw of the
+        // parent, and loading reconfigures the shared audio session, which must not happen during a recording.
+    }
+
+    /// The player with the meeting's audio loaded; seeking an unloaded player would be lost on the later load.
+    var loadedPlayer: AudioPlaybackServiceProtocol? {
+        prepareAudio()
+        return playbackService
+    }
+
+    /// Loads the meeting's audio into the player once. Call it when the screen appears and before playing.
+    public func prepareAudio() {
+        guard !hasLoadedAudio, let audioURL = meeting?.resolvedAudioFileURL else { return }
+        do {
+            try playbackService?.loadAudio(url: audioURL)
+            hasLoadedAudio = true
+        } catch {
+            // Left unloaded; the next play attempt tries again and reports a missing file.
         }
     }
     

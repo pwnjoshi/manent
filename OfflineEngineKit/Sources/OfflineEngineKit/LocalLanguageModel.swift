@@ -275,7 +275,7 @@ final class LocalLanguageModel {
             try Task.checkCancellation()
             try ModelMemoryAdmission.checkCurrentFootprint()
             guard !DeviceConditions.isTooWarm else {
-                throw OfflineError.unavailable("iPhone is too warm. Let it cool down and retry.")
+                throw OfflineError.tooWarm("iPhone is too warm. Let it cool down and retry.")
             }
             llama_batch_ext_clear(batch)
             for (i, token) in input.enumerated() {
@@ -634,7 +634,7 @@ final class LocalLanguageModel {
             try Task.checkCancellation()
             try ModelMemoryAdmission.checkCurrentFootprint()
             guard !DeviceConditions.isTooWarm else {
-                throw OfflineError.unavailable("iPhone is too warm. Let it cool down and retry.")
+                throw OfflineError.tooWarm("iPhone is too warm. Let it cool down and retry.")
             }
             llama_batch_ext_clear(batch)
             for (i, token) in input.enumerated() {

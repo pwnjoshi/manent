@@ -198,6 +198,7 @@ public struct MeetingDetailView: View {
     public var body: some View {
         recordWithSheets
         .task {
+            viewModel.prepareAudio()
             while !Task.isCancelled {
                 viewModel.refreshPlaybackPosition()
                 do { try await Task.sleep(for: .milliseconds(200)) } catch { break }

@@ -1,11 +1,12 @@
 import UIKit
 
-/// Keeps the screen awake while meeting processing runs. A locked screen sends the app to the background,
-/// where the model passes are skipped, so minutes finish faster and better with the screen on.
+/// Keeps the screen awake while meeting processing, a recording, a model download or an answer is under way.
+/// A locked screen sends the app to the background, where the model passes are skipped, so minutes finish
+/// faster and better with the screen on.
 ///
-/// Runs hold the lock; screens that kept the screen awake for their own reason call `allowSleep()` when
-/// they are done, which lets the screen sleep only when no run holds it. Writing `false` to
-/// `isIdleTimerDisabled` directly would turn the wake off under a run that is still going.
+/// Everything that needs the screen awake takes a `Hold` and releases it when done; the screen sleeps only
+/// when no hold is left. Writing `isIdleTimerDisabled` directly would turn the wake off under another
+/// holder, such as processing that ends while a new recording is running.
 @MainActor
 public final class ScreenWakeLock {
     public static let shared = ScreenWakeLock()

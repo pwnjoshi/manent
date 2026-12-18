@@ -3,7 +3,9 @@ import SwiftData
 
 /// Meeting details form: new meeting, plan next meeting and follow-up.
 public struct ScheduleMeetingView: View {
-    @Bindable var viewModel: MeetingSetupViewModel
+    // @State keeps the first model for the sheet's lifetime; a parent redraw that builds a new one
+    // must not wipe what the user has typed.
+    @State var viewModel: MeetingSetupViewModel
     public var onMeetingScheduled: ((Meeting) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appEnvironment) private var services
@@ -20,7 +22,7 @@ public struct ScheduleMeetingView: View {
     @FocusState private var titleFocused: Bool
 
     public init(viewModel: MeetingSetupViewModel = MeetingSetupViewModel(), onMeetingScheduled: ((Meeting) -> Void)? = nil) {
-        self.viewModel = viewModel
+        _viewModel = State(initialValue: viewModel)
         self.onMeetingScheduled = onMeetingScheduled
     }
 

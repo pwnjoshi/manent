@@ -75,7 +75,7 @@ extension MeetingDetailViewModel {
 
     public func seekToCitation(_ citation: AICitation) {
         seek(to: citation.timestamp)
-        try? playbackService?.play()
+        startPlayback()
     }
     
     public func clampZoomScale(_ scale: CGFloat) -> CGFloat {

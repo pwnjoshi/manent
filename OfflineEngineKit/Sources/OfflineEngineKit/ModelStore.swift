@@ -67,9 +67,16 @@ public struct ModelStorageCapacity: Sendable, Equatable {
 public enum OfflineError: LocalizedError {
     case unavailable(String)
     case memoryBudget(requiredEstimate: UInt64, budget: UInt64)
+    /// The recording held no speech the transcriber could recognize.
+    case noSpeech
+    /// The phone is too warm to keep running models; the message says what to do next.
+    case tooWarm(String)
+    /// A saved analysis checkpoint does not match its recording; the message says how to recover.
+    case checkpointInvalid(String)
     public var errorDescription: String? {
         switch self {
-        case .unavailable(let message): return message
+        case .unavailable(let message), .tooWarm(let message), .checkpointInvalid(let message): return message
+        case .noSpeech: return "No speech was recognized. Your recording is preserved."
         case .memoryBudget(let required, let available):
             if required > ModelMemoryAdmission.maximumBudget {
                 return "This model configuration exceeds the safe memory budget. Your recording and completed steps are preserved."

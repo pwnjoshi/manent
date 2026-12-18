@@ -19,6 +19,9 @@ enum MinutesStudioError: LocalizedError, Equatable {
 }
 
 /// Local JSON persistence for Minutes Studio. Nothing leaves the device.
+///
+/// Every change is written before it counts: if the write fails, the change is undone in memory and the
+/// error is thrown, so the screen never shows a template or letterhead that would be gone after relaunch.
 @MainActor
 @Observable
 final class MinutesStudioStore {
@@ -87,9 +90,13 @@ final class MinutesStudioStore {
         configFile.configs[meetingID.uuidString]
     }
 
-    func save(_ config: MinutesStudioConfig, for meetingID: UUID) {
+    func save(_ config: MinutesStudioConfig, for meetingID: UUID) throws {
+        let previous = configFile
         configFile.configs[meetingID.uuidString] = config
-        persistConfigs()
+        do { try persistConfigs() } catch {
+            configFile = previous
+            throw error
+        }
     }
 
     func remove(meetingID: UUID) throws {
@@ -162,8 +169,7 @@ final class MinutesStudioStore {
             letterheadID: config.letterheadID,
             pdfFileName: nil
         )
-        library.templates.append(template)
-        persistLibrary()
+        try appendAndPersist { $0.templates.append(template) }
         return template
     }
 
@@ -189,16 +195,19 @@ final class MinutesStudioStore {
             letterheadID: nil,
             pdfFileName: fileName
         )
-        library.templates.append(template)
-        persistLibrary()
+        do { try appendAndPersist { $0.templates.append(template) } } catch {
+            try? fileManager.removeItem(at: templatesFolder.appendingPathComponent(fileName))
+            throw error
+        }
         return template
     }
 
-    func deleteTemplate(id: UUID) {
+    func deleteTemplate(id: UUID) throws {
         guard let index = library.templates.firstIndex(where: { $0.id == id }) else { return }
-        let removed = library.templates.remove(at: index)
+        let removed = library.templates[index]
+        try appendAndPersist { _ = $0.templates.remove(at: index) }
+        // The file goes only once the library no longer lists it.
         if let url = templateFileURL(removed) { try? fileManager.removeItem(at: url) }
-        persistLibrary()
     }
 
     // MARK: Letterheads
@@ -213,8 +222,10 @@ final class MinutesStudioStore {
         let fileName = "\(id.uuidString).\(ext)"
         try copyIn(url, folder: letterheadsFolder, fileName: fileName)
         let letterhead = MinutesCustomLetterhead(id: id, name: displayName, createdAt: now, fileName: fileName, isPDF: ext == "pdf")
-        library.letterheads.append(letterhead)
-        persistLibrary()
+        do { try appendAndPersist { $0.letterheads.append(letterhead) } } catch {
+            try? fileManager.removeItem(at: letterheadsFolder.appendingPathComponent(fileName))
+            throw error
+        }
         return letterhead
     }
 
@@ -232,16 +243,18 @@ final class MinutesStudioStore {
             throw MinutesStudioError.storageFailed
         }
         let letterhead = MinutesCustomLetterhead(id: id, name: displayName, createdAt: now, fileName: fileName, isPDF: false)
-        library.letterheads.append(letterhead)
-        persistLibrary()
+        do { try appendAndPersist { $0.letterheads.append(letterhead) } } catch {
+            try? fileManager.removeItem(at: letterheadsFolder.appendingPathComponent(fileName))
+            throw error
+        }
         return letterhead
     }
 
-    func deleteLetterhead(id: UUID) {
+    func deleteLetterhead(id: UUID) throws {
         guard let index = library.letterheads.firstIndex(where: { $0.id == id }) else { return }
-        let removed = library.letterheads.remove(at: index)
+        let removed = library.letterheads[index]
+        try appendAndPersist { _ = $0.letterheads.remove(at: index) }
         try? fileManager.removeItem(at: letterheadFileURL(removed))
-        persistLibrary()
     }
 
     // MARK: Helpers
@@ -267,20 +280,32 @@ final class MinutesStudioStore {
         }
     }
 
-    private func persistLibrary() {
-        Self.write(library, to: directory.appendingPathComponent("library.json"))
+    /// Applies a library change and writes it, undoing the change if the write fails.
+    private func appendAndPersist(_ change: (inout MinutesStudioLibrary) -> Void) throws {
+        let previous = library
+        change(&library)
+        do { try persistLibrary() } catch {
+            library = previous
+            throw error
+        }
     }
 
-    private func persistConfigs() {
-        Self.write(configFile, to: directory.appendingPathComponent("configs.json"))
+    private func persistLibrary() throws {
+        try persist(library, to: directory.appendingPathComponent("library.json"))
+    }
+
+    private func persistConfigs() throws {
+        try persist(configFile, to: directory.appendingPathComponent("configs.json"))
+    }
+
+    /// Refuses to write over files that could not be read at launch, which would replace them with empty ones.
+    private func persist<T: Encodable>(_ value: T, to url: URL) throws {
+        if loadFailure != nil { throw SidecarStoreError.corrupt("Minutes Studio") }
+        do { try Self.writeThrowing(value, to: url) } catch { throw MinutesStudioError.storageFailed }
     }
 
     private static func readThrowing<T: Decodable>(_ type: T.Type, from url: URL) throws -> T {
         try JSONDecoder().decode(T.self, from: Data(contentsOf: url))
-    }
-
-    private static func write<T: Encodable>(_ value: T, to url: URL) {
-        try? writeThrowing(value, to: url)
     }
 
     private static func writeThrowing<T: Encodable>(_ value: T, to url: URL) throws {

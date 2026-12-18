@@ -39,6 +39,8 @@ public struct AskAIAssistantSheet: View {
     @State var answerTask: Task<Void, Never>?
     @State var assistant = VidurAssistantContext()
     @State private var showsSettings = false
+    /// Keeps the screen awake while an answer is being worked out.
+    @State private var wakeHold: ScreenWakeLock.Hold?
     @State var completion: VidurTaskCompletion?
     @Environment(SettingsViewModel.self) var settings: SettingsViewModel?
     @Environment(AppState.self) var appState: AppState?
@@ -180,12 +182,18 @@ public struct AskAIAssistantSheet: View {
             onDismiss()
         }
         .onChange(of: busy) { _, isBusyNow in
-            if isBusyNow { UIApplication.shared.isIdleTimerDisabled = true } else { ScreenWakeLock.shared.allowSleep() }
+            if isBusyNow {
+                if wakeHold == nil { wakeHold = ScreenWakeLock.shared.hold() }
+            } else {
+                wakeHold?.release()
+                wakeHold = nil
+            }
         }
         .onDisappear {
             answerTask?.cancel()
             persistConversation()
-            ScreenWakeLock.shared.allowSleep()
+            wakeHold?.release()
+            wakeHold = nil
         }
     }
 

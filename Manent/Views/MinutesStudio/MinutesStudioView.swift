@@ -48,6 +48,13 @@ struct MinutesStudioView: View {
         .navigationDestination(for: MinutesStudioRoute.self) { route in
             destination(for: route)
         }
+        .alert("Change Not Saved", isPresented: Binding(
+            get: { model.errorText != nil }, set: { if !$0 { model.errorText = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.errorText ?? "")
+        }
         .safeAreaInset(edge: .bottom) {
             NavigationLink(value: MinutesStudioRoute.preview) {
                 Text("Preview Document")

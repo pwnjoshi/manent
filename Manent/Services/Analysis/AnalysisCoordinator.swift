@@ -150,7 +150,13 @@ public final class AnalysisCoordinator {
         catch AnalysisJobStoreError.leaseConflict {
             throw AnalysisCoordinatorError.failed(.stable(.leaseConflict))
         }
-        let meeting = try fetchMeeting(meetingID)
+        // From here on every exit must release or fail the lease, or the job looks busy until it goes stale.
+        let meeting: Meeting
+        do { meeting = try fetchMeeting(meetingID) } catch {
+            let failure = mapFailure(error)
+            try? await jobs.fail(lease, failure: failure)
+            throw AnalysisCoordinatorError.failed(failure)
+        }
         guard let audio = meeting.resolvedAudioFileURL else {
             let failure = AnalysisFailure.stable(.sourceUnavailable)
             try? await jobs.fail(lease, failure: failure)
@@ -619,15 +625,23 @@ public final class AnalysisCoordinator {
         if let coordinator = error as? AnalysisCoordinatorError,
            case .failed(let failure) = coordinator { return failure }
         if let storeError = error as? AnalysisJobStoreError {
-            return .stable(storeError == .corrupt ? .jobStoreCorrupt : .leaseConflict)
+            switch storeError {
+            case .corrupt: return .stable(.jobStoreCorrupt)
+            case .leaseConflict: return .stable(.leaseConflict)
+            // The run lost its claim or its job record; a retry starts cleanly from the checkpoint.
+            case .leaseLost, .missingJob: return .stable(.processingFailed)
+            }
         }
+        if (error as? MeetingError) == .meetingNotFound { return .stable(.sourceUnavailable) }
+        // Typed engine errors only: matching message text would break silently when wording changes.
         if let offline = error as? OfflineError {
-            if case .memoryBudget = offline { return .stable(.resourceConstrained) }
+            switch offline {
+            case .memoryBudget, .tooWarm: return .stable(.resourceConstrained)
+            case .noSpeech: return .stable(.noSpeech)
+            case .checkpointInvalid: return .stable(.checkpointCorrupt)
+            case .unavailable: return .stable(.processingFailed)
+            }
         }
-        let description = error.localizedDescription.lowercased()
-        if description.contains("no speech") { return .stable(.noSpeech) }
-        if description.contains("checkpoint") && description.contains("invalid") { return .stable(.checkpointCorrupt) }
-        if description.contains("warm") || description.contains("memory") { return .stable(.resourceConstrained) }
         return .stable(.processingFailed)
     }
 

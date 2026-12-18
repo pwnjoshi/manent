@@ -7,7 +7,8 @@
 | App unit and integration tests | `ManentTests` (XCTest) | iOS Simulator, in CI and Xcode |
 | Engine tests | `OfflineEngineKit/Tests` | `swift test` in CI, or Xcode |
 | Launch smoke test | CI step "Smoke test onboarding and repeated main-tab launches" | iOS Simulator |
-| Structure checks | `Scripts/verify_project.py`, `Scripts/validate_ipa.py` | any OS with Python 3 |
+| Structure checks | `Scripts/verify_project.py`, `Scripts/register_new_sources.py --check`, `Scripts/docs_catalog.py --check`, `Scripts/validate_ipa.py` | any OS with Python 3, and in CI |
+| Script tests | `Scripts/test_*.py` (unittest, synthetic data only) | any OS with Python 3, and in CI |
 | Model quality evaluation | `Scripts/task_eval`, `Scripts/device_eval.py` | PC with llama.cpp, or a physical iPhone |
 
 The app tests use in-memory SwiftData containers and injected test doubles. They cover models,
@@ -22,6 +23,7 @@ Requirements: macOS with Xcode 26 (Swift 6.2 toolchain).
 
 ```sh
 bash Scripts/prepare_llama.sh          # once: checksummed llama.cpp runtime
+swift test --package-path OfflineEngineKit
 xcodebuild test -project Manent.xcodeproj -scheme Manent \
   -destination 'platform=iOS Simulator,name=iPhone 15' \
   -resultBundlePath build/TestResults.xcresult
@@ -29,15 +31,20 @@ xcodebuild test -project Manent.xcodeproj -scheme Manent \
 
 Pick any simulator listed by `xcrun simctl list devices available`.
 
-Cross-platform checks:
+Cross-platform checks (CI runs the first four before it builds the app, so run them before pushing):
 
 ```sh
 python -X utf8 Scripts/verify_project.py
-python Scripts/validate_ipa.py Manent/Resources/Info.plist
-python Scripts/validate_ipa.py path/to/Manent.ipa
+python -X utf8 Scripts/register_new_sources.py --check
+python -X utf8 Scripts/docs_catalog.py --check
+python -X utf8 -m unittest discover -s Scripts -p 'test_*.py'
+python -X utf8 Scripts/validate_ipa.py Manent/Resources/Info.plist
+python -X utf8 Scripts/validate_ipa.py path/to/Manent.ipa
 ```
 
-These check the source tree, project file and bundled declarations. They do not run the app.
+These check the source tree, the project file, the file catalog in [ARCHITECTURE.md](ARCHITECTURE.md),
+the Python tools and the bundled declarations. They do not run the app. If the catalog check fails, run
+`python -X utf8 Scripts/docs_catalog.py` to refresh it.
 
 ## Continuous integration
 

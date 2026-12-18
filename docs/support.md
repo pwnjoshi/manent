@@ -4,12 +4,12 @@
 
 Contact: `<SUPPORT EMAIL>` (replies within a few working days). Please do not email meeting audio or minutes. Manent never uploads them, and we cannot recover them for you.
 
-When you write, include: iPhone model, iOS version, Manent version (Settings > About and Licences), what you did, and what you expected.
+When you write, include: iPhone model, iOS version, Manent version (Settings (Profile) > About), what you did, and what you expected.
 
 ## Getting started
 
 1. Open Manent and allow Microphone (needed to record) and Speech Recognition (live captions).
-2. Download the models from Settings (Profile) > Offline Analysis Models, or let the first analysis download them. Use Wi-Fi. Sizes are about 0.5 GB to 1.3 GB per model.
+2. Download the models from Settings (Profile) > Offline Models, or let the first analysis download them. Use Wi-Fi. Sizes are about 0.5 GB to 1.3 GB per model.
 3. Tap Record, run the meeting, then stop. Manent writes the minutes on the iPhone.
 4. Review the minutes, then share or export them.
 
@@ -22,7 +22,7 @@ No account. Internet is needed once to download the models. After that Manent wo
 Only on your iPhone, in Manent's private storage. See Settings > Recordings on This iPhone. Nothing is uploaded.
 
 **The download fails or stops.**
-Check Wi-Fi and free storage (the minutes model needs about 1.3 GB plus working space). Downloads resume. Remove a model you do not use in Offline Analysis Models to free space.
+Check Wi-Fi and free storage (the minutes model needs about 1.3 GB plus working space). Downloads resume. Remove a model you do not use in Settings (Profile) > Offline Models to free space.
 
 **The minutes are wrong or missing a name or date.**
 The language model runs on the phone and is small, so it can make mistakes. Open the meeting and correct the minutes before sharing. Speaking clearly, one person at a time, and recording close to the speakers helps. Hindi, English and mixed Hindi-English are supported.
@@ -51,4 +51,4 @@ Use Export All Minutes before you switch. A device-to-device iOS transfer or bac
 ## Privacy and licences
 
 - Privacy policy: see `privacy-policy.md` at this site.
-- Open-source licences: in the app under Settings > About and Licences.
+- Open-source licences: in the app under Settings (Profile) > About.

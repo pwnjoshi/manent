@@ -159,7 +159,11 @@ class RenderTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as out:
                 synth.render_meeting(meeting, voices, out, synth=fake_synth)
                 folder = os.path.join(out, meeting["id"])
-                blobs.append([open(os.path.join(folder, n), "rb").read() for n in ("audio.wav", "labels.json")])
+                rendered = []
+                for name in ("audio.wav", "labels.json"):
+                    with open(os.path.join(folder, name), "rb") as handle:
+                        rendered.append(handle.read())
+                blobs.append(rendered)
         self.assertEqual(blobs[0], blobs[1])
 
     def test_generate_skips_unrenderable_meetings(self):

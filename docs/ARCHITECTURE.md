@@ -451,7 +451,7 @@ flowchart TD
 
 ## Appendix A — Complete type and function catalog
 
-Generated from the source by `Scripts/docs_catalog.py` on 2026-12-18: 406 Swift files, 2786 `func` declarations (app target + OfflineEngineKit; tests excluded). Each line lists the file, its line count, the types it declares, and every function name it declares (overloads shown once). Regenerate rather than hand-edit.
+Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 407 Swift files, 2792 `func` declarations (app target + OfflineEngineKit; tests excluded). Each line lists the file, its line count, the types it declares, and every function name it declares (overloads shown once). Regenerate rather than hand-edit.
 
 ### `Manent/App/` — 8 files, 32 functions
 
@@ -1223,7 +1223,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-18: 406 Swift 
   functions: `row`
 - **VidurStyle.swift** (27 lines) · types: `VidurStyle`
 
-### `OfflineEngineKit/` — 55 files, 682 functions
+### `OfflineEngineKit/` — 56 files, 688 functions
 
 - **ActionExtraction+Deadlines.swift** (46 lines)
   functions: `splitDeadline`
@@ -1233,7 +1233,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-18: 406 Swift 
   functions: `add`, `hinglishTask`
 - **ActionExtraction.swift** (339 lines) · types: `ExtractionContext`, `ActionExtractor`, `Reply`
   functions: `tasks`, `isRefusedRequest`, `sentencePieces`, `splitRunOn`, `replies`, `replyWindow`, `wordCount`, `isCancellation`, `isCancelled`, `isRefusal`, `isAcceptance`, `replace`, `core`, `isDevanagari`, `isGenericSpeakerLabel`, `resolveOwner`, `startsWithVerb`, `baseFormFirstVerb`, `isVerbWord`
-- **AnalysisTypes.swift** (172 lines) · types: `OfflineAnalysisContract`, `AnalysisTurn`, `SourceEvidence`, `SuggestedTask`, `SupportedPoint`, `LocalAnalysisResult`, `CodingKeys`, `AnalysisStageTimings`
+- **AnalysisTypes.swift** (182 lines) · types: `OfflineAnalysisContract`, `AnalysisTurn`, `SourceEvidence`, `SuggestedTask`, `SupportedPoint`, `LocalAnalysisResult`, `CodingKeys`, `AnalysisStageTimings`
   functions: `sanitized`, `grounded`, `keep`, `copiesPromptExample`, `validate`
 - **BenchmarkRunner.swift** (110 lines) · types: `BenchmarkResult`, `OfflineBenchmarkRunner`
   functions: `currentFootprintBytes`, `run`, `save`
@@ -1260,8 +1260,8 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-18: 406 Swift 
   functions: `consonant`, `vowelSign`, `independentVowel`, `transliterate`, `skeleton`, `editDistance`, `namesMatch`, `matchParticipant`, `isClipped`, `displayName`
 - **HindiText.swift** (96 lines) · types: `HindiToken`, `HindiText`
   functions: `isDevanagari`, `containsDevanagari`, `normalized`, `isKnownWord`, `isRefusal`, `hasAcceptanceCue`
-- **LocalLanguageModel.swift** (818 lines) · types: `LocalLanguageModel`, `OverviewInput`, `DiscussionAnswer`, `Point`, `SummaryAnswer`, `ReviewAnswer`, `EvidenceSelection`, `TranslationInputLine`, `TranslationReply`, `Line`
-  functions: `promptContext`, `makePrompt`, `encoded`, `cacheKey`, `remember`, `commonPrefixLength`, `outputBudget`, `inputTokenCount`, `analyze`, `decode`, `logRun`, `groundedTokenCount`, `answer`, `draftOverviewContext`, `reviewCaptionContext`, `writeDiscussion`, `writeSummary`, `dataLiteral`, `markTaskLines`, `reviewTaskLine`, `block`, `selectEvidence`, `evidenceResponse`, `runConstrained`, `sampleConstrained`, `promptTokenCount`, `generateRag`, `makeTranslationPrompt`, `translationPlan`, `translateToEnglish`
+- **LocalLanguageModel.swift** (845 lines) · types: `LocalLanguageModel`, `OverviewInput`, `DiscussionAnswer`, `Point`, `SummaryAnswer`, `ReviewAnswer`, `EvidenceSelection`, `TranslationInputLine`, `TranslationReply`, `Line`
+  functions: `promptContext`, `makePrompt`, `encoded`, `cacheKey`, `remember`, `commonPrefixLength`, `reusablePrefixLength`, `keepSharedPrefix`, `outputBudget`, `inputTokenCount`, `analyze`, `decode`, `logRun`, `groundedTokenCount`, `answer`, `draftOverviewContext`, `reviewCaptionContext`, `writeDiscussion`, `writeSummary`, `dataLiteral`, `markTaskLines`, `reviewTaskLine`, `block`, `selectEvidence`, `evidenceResponse`, `runConstrained`, `sampleConstrained`, `promptTokenCount`, `generateRag`, `makeTranslationPrompt`, `translationPlan`, `translateToEnglish`
 - **LocalSpeech.swift** (744 lines) · types: `LocalOnlyWhisper`, `LocalWhisperTokenizer`, `SpeakerSpan`, `SpeechEngineCache`, `LocalSpeech`, `RegionPass`, `RegionDecode`, `PhraseTally`, `NemotronCaptionReplay`, `LiveModel`
   functions: `loadTokenizerIfNeeded`, `token`, `encode`, `decode`, `convertTokenToId`, `convertIdToToken`, `splitToWordTokens`, `take`, `put`, `evict`, `claimPrewarm`, `transcribe`, `transcribeWholeFile`, `transcribeRegions`, `planRegions`, `decodeRegion`, `keep`, `releaseCachedEngine`, `promptTokens`, `count`, `phraseTurns`, `turn`, `flush`, `diarize`, `diarizeWithEmbeddings`, `loadDiarizerModels`, `load`, `diarizeOnce`, `run`, `embedVoiceSample`, `download`, `openLiveModel`, `process`, `finish`, `words`
 - **MeetingAnalysisBackend.swift** (131 lines) · types: `MeetingAnalysisSession`, `MeetingAnalysisBackend`, `LocalMeetingAnalysisBackend`
@@ -1270,7 +1270,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-18: 406 Swift 
   functions: `migrateSavedSelection`, `excludingUnresolvedCaptions`
 - **MeetingAnalysisPipeline+Chunking.swift** (185 lines)
   functions: `findTasks`, `modelCall`, `mark`, `fittedAnalysisChunks`, `fit`, `assignSpeakers`, `splitTurns`, `analysisChunks`, `inputBytes`
-- **MeetingAnalysisPipeline.swift** (1075 lines) · types: `MeetingAnalysisPipeline`
+- **MeetingAnalysisPipeline.swift** (1078 lines) · types: `MeetingAnalysisPipeline`
   functions: `defaultResourceGate`, `checkpointURL`, `preparationDirectory`, `preAnalysisURL`, `loadPreAnalysis`, `savePreAnalysis`, `removePreAnalysis`, `preparationURL`, `prepareRecordingChunk`, `speechRequest`, `preparedWindows`, `transcribeReusingPreparedWindows`, `isCaptionDisagreement`, `isUncoveredCaption`, `retryCaptionDisagreements`, `words`, `confirm`, `preAnalyzeRecording`, `discardCheckpoint`, `waitForRecordingWork`, `discardCheckpointAndWait`, `answer`, `rankedQuestionChunks`, `score`, `savedCheckpoint`, `removeCheckpoint`, `modelReadiness`, `missingModels`, `diarizationModelRevision`, `embedVoiceSample`, `requiredProfiles`, `run`, `elapsedMs`, `save`, `reprocessTranscript`, `analyzeTranscript`, `currentSession`, `analyzeOnce`, `analyzeChunk`, `writeDiscussion`, `translate`, `translateOnce`, `checkConditions`
 - **MeetingAnalysisReducer+Certainty.swift** (83 lines)
   functions: `clauseKey`, `isUndecidedSentence`, `isWorkRequest`, `isNonCommittalSentence`
@@ -1298,6 +1298,8 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-18: 406 Swift 
   functions: `replace`, `firstMatch`, `matches`, `isNameToken`, `displayName`, `scan`, `isGenericLabel`, `infer`, `rank`, `suggest`, `record`
 - **MinutesSummaryWriter.swift** (209 lines) · types: `SummaryFacts`, `MinutesSummaryWriter`
   functions: `json`, `make`, `addPerson`, `verify`, `split`, `repeats`, `stem`, `words`, `isSupported`
+- **ModelCallLedger.swift** (50 lines) · types: `ModelCallLedger`, `Totals`
+  functions: `reset`, `record`, `addModelCalls`
 - **ModelMemoryAdmission.swift** (67 lines) · types: `LocalModelConfiguration`, `ModelMemoryAdmission`, `DeviceConditions`
   functions: `check`, `footprint`, `checkCurrentFootprint`
 - **ModelStore.swift** (443 lines) · types: `ModelAsset`, `ModelProfile`, `ModelReadiness`, `ModelStorageCapacity`, `OfflineError`, `OfflineModelStore`, `AssetMetadata`

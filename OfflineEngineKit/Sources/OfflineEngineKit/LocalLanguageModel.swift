@@ -78,7 +78,8 @@ final class LocalLanguageModel {
         var options = llama_context_default_params()
         options.n_ctx = configuration.contextTokens
         options.n_batch = configuration.batchTokens
-        options.n_ubatch = configuration.microBatchTokens
+        // The GPU reads a prompt much faster in larger micro-batches; the CPU path keeps the small ones.
+        options.n_ubatch = placement == .gpu ? configuration.microBatchTokens : min(configuration.microBatchTokens, 64)
         options.n_threads = Self.threadCount
         options.n_threads_batch = Self.threadCount
         if placement != .gpu {
@@ -201,6 +202,26 @@ final class LocalLanguageModel {
         return index
     }
 
+    /// How many tokens of the cached prompt stay in the context for `tokens`: 0 when the context must be cleared.
+    /// At least one token is always read again, so the last position has fresh logits.
+    static func reusablePrefixLength(cached: [llama_token], tokens: [llama_token], minimum: Int) -> Int {
+        let shared = commonPrefixLength(cached, tokens)
+        guard shared >= minimum, !tokens.isEmpty else { return 0 }
+        return min(shared, tokens.count - 1)
+    }
+
+    /// Keeps the shared prefix of the previous prompt and drops everything after it (including the previous answer),
+    /// or clears the context. Returns the first position still to be read. The cache is forgotten until the new
+    /// prompt has been read completely, so an interrupted run can never leave a stale prefix.
+    private func keepSharedPrefix(of tokens: [llama_token]) -> Int {
+        let reusable = Self.reusablePrefixLength(cached: cachedPromptTokens, tokens: tokens,
+                                                 minimum: Self.minimumReusablePrefix)
+        cachedPromptTokens = []
+        if reusable > 0, llama_memory_seq_rm(llama_get_memory(context), 0, Int32(reusable), -1) { return reusable }
+        llama_memory_clear(llama_get_memory(context), true)
+        return 0
+    }
+
     /// Output tokens allowed for a chunk. The grammar ends the JSON as soon as it is complete, so this only bounds a
     /// model that keeps writing; a short chunk gets a lower ceiling than a full one.
     static func outputBudget(transcriptBytes: Int, limit: Int) -> Int {
@@ -246,16 +267,8 @@ final class LocalLanguageModel {
         }
         tokens = Array(tokens.prefix(Int(count)))
         // The instructions, examples, participants and agenda are identical for every chunk of a meeting, so
-        // their keys and values stay in the cache and only the new transcript is read. The cache is forgotten
-        // until the prompt has been read completely, so an interrupted run can never leave a stale prefix.
-        let sharedPrefix = Self.commonPrefixLength(cachedPromptTokens, tokens)
-        cachedPromptTokens = []
-        var firstUnread = 0
-        if sharedPrefix >= Self.minimumReusablePrefix {
-            let reusable = min(sharedPrefix, tokens.count - 1)
-            if llama_memory_seq_rm(llama_get_memory(context), 0, Int32(reusable), -1) { firstUnread = reusable }
-        }
-        if firstUnread == 0 { llama_memory_clear(llama_get_memory(context), true) }
+        // their keys and values stay in the cache and only the new transcript is read.
+        let firstUnread = keepSharedPrefix(of: tokens)
         guard let batch = llama_batch_ext_init(context) else { throw OfflineError.unavailable("Unable to allocate model input.") }
         defer { llama_batch_ext_free(batch) }
         func decode(_ input: [llama_token], offset: Int) throws {
@@ -297,6 +310,8 @@ final class LocalLanguageModel {
         func logRun(_ generated: Int, completed: Bool) {
             let prefillMs = Int(decodeStarted.timeIntervalSince(prefillStarted) * 1_000)
             let decodeMs = Int(Date().timeIntervalSince(decodeStarted) * 1_000)
+            ModelCallLedger.shared.record(promptTokens: tokens.count, reusedTokens: firstUnread, outputTokens: generated,
+                                          prefillMs: prefillMs, decodeMs: decodeMs)
             Self.log.notice("LLM chunk prompt_tokens=\(tokens.count, privacy: .public) reused_tokens=\(firstUnread, privacy: .public) prefill_ms=\(prefillMs, privacy: .public) output_tokens=\(generated, privacy: .public) decode_ms=\(decodeMs, privacy: .public) grammar_fallbacks=\(grammarFallbacks, privacy: .public) completed=\(completed, privacy: .public)")
         }
         var bytes = [CChar](repeating: 0, count: Self.pieceBufferSize)
@@ -610,8 +625,9 @@ final class LocalLanguageModel {
             throw OfflineError.unavailable("Vidur's question and context exceed the local model limit.")
         }
         tokens = Array(tokens.prefix(Int(count)))
-        cachedPromptTokens = []
-        llama_memory_clear(llama_get_memory(context), true)
+        // The task, discussion and answer passes call the model many times with the same instructions; only the part
+        // after the shared prefix is read again.
+        let firstUnread = keepSharedPrefix(of: tokens)
         guard let batch = llama_batch_ext_init(context) else { throw OfflineError.unavailable("Unable to allocate model input.") }
         defer { llama_batch_ext_free(batch) }
         func decode(_ input: [llama_token], offset: Int) throws {
@@ -633,25 +649,36 @@ final class LocalLanguageModel {
             }
         }
         let batchSize = Int(configuration.batchTokens)
-        for offset in stride(from: 0, to: tokens.count, by: batchSize) {
+        let prefillStarted = Date()
+        for offset in stride(from: firstUnread, to: tokens.count, by: batchSize) {
             try decode(Array(tokens[offset..<min(offset + batchSize, tokens.count)]), offset: offset)
         }
+        cachedPromptTokens = tokens
         guard let grammarSampler = llama_sampler_init_grammar(vocab, grammar, "root") else {
             throw OfflineError.unavailable("Unable to initialize constrained answer output.")
         }
         defer { llama_sampler_free(grammarSampler) }
+        let decodeStarted = Date()
+        func logRun(_ generated: Int) {
+            let prefillMs = Int(decodeStarted.timeIntervalSince(prefillStarted) * 1_000)
+            let decodeMs = Int(Date().timeIntervalSince(decodeStarted) * 1_000)
+            ModelCallLedger.shared.record(promptTokens: tokens.count, reusedTokens: firstUnread, outputTokens: generated,
+                                          prefillMs: prefillMs, decodeMs: decodeMs)
+            Self.log.notice("LLM call prompt_tokens=\(tokens.count, privacy: .public) reused_tokens=\(firstUnread, privacy: .public) prefill_ms=\(prefillMs, privacy: .public) output_tokens=\(generated, privacy: .public) decode_ms=\(decodeMs, privacy: .public)")
+        }
         var output = Data()
         var bytes = [CChar](repeating: 0, count: Self.pieceBufferSize)
         for index in 0..<maxTokens {
             try Task.checkCancellation()
             let token = sampleConstrained(grammarSampler).token
-            if llama_vocab_is_eog(vocab, token) { return (output, true) }
+            if llama_vocab_is_eog(vocab, token) { logRun(index); return (output, true) }
             let length = llama_token_to_piece(vocab, token, &bytes, Int32(bytes.count), 0, false)
             guard length >= 0 else { throw OfflineError.unavailable("Model token exceeded its output buffer.") }
             output.append(contentsOf: bytes.prefix(Int(length)).map { UInt8(bitPattern: $0) })
             if let onText { onText(String(decoding: output, as: UTF8.self)) }
             try decode([token], offset: tokens.count + index)
         }
+        logRun(maxTokens)
         return (output, false)
     }
 

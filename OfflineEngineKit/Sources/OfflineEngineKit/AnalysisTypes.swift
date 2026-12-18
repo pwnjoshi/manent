@@ -158,6 +158,14 @@ public struct AnalysisStageTimings: Sendable, Equatable {
     public var translationMs = 0
     public var translatedTurns = 0
     public var untranslatedTurns = 0
+    /// Every language-model call of the run: prompt tokens read, prompt tokens kept from the previous call, and the
+    /// time spent reading prompts versus writing answers.
+    public var modelCalls = 0
+    public var promptTokens = 0
+    public var reusedPromptTokens = 0
+    public var outputTokens = 0
+    public var prefillMs = 0
+    public var decodeMs = 0
 
     public init() {}
 
@@ -167,6 +175,8 @@ public struct AnalysisStageTimings: Sendable, Equatable {
             + "model_load_ms=\(modelLoadMs) model_loads=\(modelLoads) chunks=\(chunkMs.count) "
             + "chunk_avg_ms=\(average) chunk_max_ms=\(chunkMs.max() ?? 0) cpu_chunks=\(cpuChunks) "
             + "background_retries=\(backgroundRetries) task_step_ms=\(taskStepMs) overview_step_ms=\(overviewStepMs) summary_step_ms=\(summaryStepMs) discussion_step_ms=\(discussionStepMs) "
-            + "translation_ms=\(translationMs) translated_turns=\(translatedTurns) untranslated_turns=\(untranslatedTurns)"
+            + "translation_ms=\(translationMs) translated_turns=\(translatedTurns) untranslated_turns=\(untranslatedTurns) "
+            + "model_calls=\(modelCalls) prompt_tokens=\(promptTokens) reused_prompt_tokens=\(reusedPromptTokens) "
+            + "output_tokens=\(outputTokens) prefill_ms=\(prefillMs) decode_ms=\(decodeMs)"
     }
 }

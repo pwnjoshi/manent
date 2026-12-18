@@ -13,7 +13,7 @@ struct LocalModelConfiguration: Sendable {
     // Bounded KV cache and compute batches for the accuracy-first 4B trial.
     // Real-meeting quality and long-duration qualification remain outstanding.
     static let compact = LocalModelConfiguration(contextTokens: 2048, inputTokens: 1280,
-        outputTokens: 768, batchTokens: 256, microBatchTokens: 64, reserveBytes: 500_000_000)
+        outputTokens: 768, batchTokens: 256, microBatchTokens: 256, reserveBytes: 500_000_000)
     // Vidur chat answers.
     // The grounded answer prompt (instructions, up to ~1500 tokens of numbered snippets, two earlier
     // Q/A pairs) is hard-limited to 1750 input tokens. 2304 context = 1750 input + 300 output + margin,

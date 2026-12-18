@@ -575,6 +575,7 @@ public actor MeetingAnalysisPipeline {
         lastAnalysisFallbackChunks = 0
         lastAnalysisFallbackReason = nil
         lastStageTimings = AnalysisStageTimings()
+        ModelCallLedger.shared.reset()
         func elapsedMs(_ start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1_000) }
         guard audio.isFileURL else { throw OfflineError.unavailable("Choose a recording saved on this iPhone.") }
         let duration = try await AVURLAsset(url: audio).load(.duration).seconds
@@ -706,6 +707,7 @@ public actor MeetingAnalysisPipeline {
         lastAnalysisFallbackChunks = 0
         lastAnalysisFallbackReason = nil
         lastStageTimings = AnalysisStageTimings()
+        ModelCallLedger.shared.reset()
         try checkConditions()
         let profile = try requiredProfiles(model: model)[2]
         var initial = MeetingAnalysisCheckpoint(sourceSignature: "saved-transcript", stage: .analysis,
@@ -996,6 +998,7 @@ public actor MeetingAnalysisPipeline {
             try Task.checkCancellation()
             await draftReady(checkpoint, .summary)
         }
+        lastStageTimings.addModelCalls(ModelCallLedger.shared.snapshot)
         checkpoint.stage = .completed
         try save(checkpoint)
         return checkpoint

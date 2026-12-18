@@ -8,12 +8,25 @@ concurrency:
   # Pull request builds are superseded by newer pushes; every main build runs to completion.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Changes that only touch documentation don't need a Mac build.
 on:
   push:
     branches: [ main ]
+    paths-ignore: [ '**/*.md', 'docs/**', 'LICENSE' ]
   pull_request:
     branches: [ main ]
+    paths-ignore: [ '**/*.md', 'docs/**', 'LICENSE' ]
   workflow_dispatch:
+    inputs:
+      build_ipa:
+        description: "Build the installable IPA (untick to run only the checks and tests)"
+        type: boolean
+        default: true
+
+# A pull request runs the checks and tests only. The installable IPA, its crash symbols and the launch smoke test
+# run for main and for a manual run with "Build the installable IPA" ticked, which works on any branch.
+env:
+  FULL_BUILD: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_ipa) }}
 
 jobs:
   build:
@@ -76,6 +89,7 @@ jobs:
           exit 1
 
       - name: Build Manent iOS App
+        if: ${{ env.FULL_BUILD == 'true' }}
         run: |
           mkdir -p build
           build_app() {
@@ -117,6 +131,7 @@ jobs:
           exit 1
 
       - name: Validate compiled app privacy keys
+        if: ${{ env.FULL_BUILD == 'true' }}
         run: |
           APP_PLIST=build/DerivedData/Build/Products/Release-iphoneos/Manent.app/Info.plist
           SOURCE_COMMIT=$(git rev-parse HEAD)
@@ -125,6 +140,7 @@ jobs:
           python3 Scripts/validate_ipa.py "$APP_PLIST"
 
       - name: Package into IPA
+        if: ${{ env.FULL_BUILD == 'true' }}
         run: |
           mkdir -p ./build/Payload
           APP_PATH=./build/DerivedData/Build/Products/Release-iphoneos/Manent.app
@@ -163,10 +179,11 @@ jobs:
 
       - name: Smoke test onboarding and repeated main-tab launches
         timeout-minutes: 8
-        if: ${{ !cancelled() && env.DEVICE_ID != '' }}
+        if: ${{ !cancelled() && env.DEVICE_ID != '' && env.FULL_BUILD == 'true' }}
         run: bash Scripts/smoke_launch.sh "$DEVICE_ID"
 
       - name: Upload IPA Artifact
+        if: ${{ env.FULL_BUILD == 'true' }}
         uses: actions/upload-artifact@v6
         with:
           name: Manent-iOS-Unsigned-Requires-Resigning
@@ -174,6 +191,7 @@ jobs:
           retention-days: 14
 
       - name: Upload release crash symbols
+        if: ${{ env.FULL_BUILD == 'true' }}
         uses: actions/upload-artifact@v6
         with:
           name: Manent-Release-Symbols
@@ -182,7 +200,7 @@ jobs:
           retention-days: 14
 
       - name: Upload simulator screenshots and launch diagnostics
-        if: always()
+        if: ${{ always() && env.FULL_BUILD == 'true' }}
         uses: actions/upload-artifact@v6
         with:
           name: Manent-Launch-Smoke

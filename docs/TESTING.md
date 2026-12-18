@@ -48,11 +48,18 @@ the Python tools and the bundled declarations. They do not run the app. If the c
 
 ## Continuous integration
 
-Every push to `main` and every pull request runs `.github/workflows/build_ios.yml`. It builds the
-Release app, validates the compiled `Info.plist`, runs the engine and app tests, launches the app on a
-simulator (onboarding plus repeated main-tab launches), and uploads an unsigned IPA, test results,
-screenshots and release symbols. A green compile step alone is not a passing build: check the whole
-workflow.
+`.github/workflows/build_ios.yml` runs on every push to `main` and every pull request, except changes
+that only touch Markdown files, `docs/` or `LICENSE`.
+
+- **Pull requests** run the checks and tests only: the structure checks, the Python script tests, the
+  engine tests and the app's XCTest suite on a simulator. That's about half the time of a full build.
+- **Pushes to `main`** also build the Release app, validate the compiled `Info.plist`, launch the app on
+  a simulator (onboarding plus repeated main-tab launches), and upload an unsigned IPA, screenshots and
+  release symbols.
+- **To get an IPA from a branch before merging**, run the workflow by hand (Actions → Build iOS App →
+  Run workflow) on that branch and leave "Build the installable IPA" ticked.
+
+A green compile step alone is not a passing build: check the whole workflow.
 
 ## Test data
 

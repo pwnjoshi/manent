@@ -161,7 +161,8 @@ class InstallTests(unittest.TestCase):
 
         self.assertEqual(installer.download_asset(asset, target, opener=Opener(), log=self.logs.append), "downloaded")
         self.assertEqual(seen["range"], "bytes=4000-")
-        self.assertEqual(open(target, "rb").read(), payload)
+        with open(target, "rb") as handle:
+            self.assertEqual(handle.read(), payload)
 
 
 class LogParsingTests(unittest.TestCase):
@@ -237,13 +238,15 @@ class LogParsingTests(unittest.TestCase):
                 for file in ("audio.wav", "labels.json"):
                     with open(os.path.join(golden, name, file), "wb") as handle:
                         handle.write(b"1")
-            open(os.path.join(golden, "voices.json"), "w").write("{}")
+            with open(os.path.join(golden, "voices.json"), "w") as handle:
+                handle.write("{}")
             container = os.path.join(tmp, "container")
             os.makedirs(os.path.join(container, "Documents", "Evaluation", "stale"))
             root, names = sim.stage_golden(container, golden)
             self.assertEqual(names, ["one", "two"])
             self.assertFalse(os.path.exists(os.path.join(root, "stale")))
-            open(os.path.join(root, "one", "result.json"), "w").write("{}")
+            with open(os.path.join(root, "one", "result.json"), "w") as handle:
+                handle.write("{}")
             got = sim.collect_results(root, names, os.path.join(tmp, "runs"))
             self.assertEqual(got, ["one"])
 

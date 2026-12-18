@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in MeetMind doesn't work as expected
+description: Something in Manent doesn't work as expected
 labels: [bug]
 body:
   - type: checkboxes

@@ -1,6 +1,6 @@
-MeetMind offline engine notices
+Manent offline engine notices
 
-Models are downloaded separately without changing the original weights. Speaker models are modified Core ML conversions credited to pyannote, WeSpeaker, BUT Speech@FIT, and Fluid Inference (CC BY 4.0). Qwen models are quantized versions of Qwen3 by the Qwen team; 1.7B conversion by bartowski. Whisper is by OpenAI, converted for Core ML by Argmax. MeetMind does not claim endorsement by these authors.
+Models are downloaded separately without changing the original weights. Speaker models are modified Core ML conversions credited to pyannote, WeSpeaker, BUT Speech@FIT, and Fluid Inference (CC BY 4.0). Qwen models are quantized versions of Qwen3 by the Qwen team; 1.7B conversion by bartowski. Whisper is by OpenAI, converted for Core ML by Argmax. Manent does not claim endorsement by these authors.
 
 
 Argmax SDK (MIT)

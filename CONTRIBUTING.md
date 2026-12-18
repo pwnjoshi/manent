@@ -1,4 +1,4 @@
-# Contributing to MeetMind
+# Contributing to Manent
 
 Thanks for helping. This guide covers setup, the workflow and the rules every change must follow.
 
@@ -6,7 +6,7 @@ Thanks for helping. This guide covers setup, the workflow and the rules every ch
 
 1. macOS with Xcode 26.
 2. `bash Scripts/prepare_llama.sh` to fetch and checksum the llama.cpp runtime.
-3. Open `MeetMind.xcodeproj` and run the **MeetMind** scheme.
+3. Open `Manent.xcodeproj` and run the **Manent** scheme.
 
 New Swift files must be added to the Xcode project. `python Scripts/register_new_sources.py` registers
 files you created outside Xcode, and `python -X utf8 Scripts/verify_project.py` checks the project file.
@@ -15,7 +15,7 @@ file catalog in `docs/ARCHITECTURE.md`; CI fails when it is out of date.
 
 ## Workflow
 
-- `main` is protected. Every change needs the **Build MeetMind iOS IPA** check to pass.
+- `main` is protected. Every change needs the **Build Manent iOS IPA** check to pass.
 - Keep a change focused on one thing, with tests for any behaviour you change.
 - Write commit messages in the imperative ("Fix the owner check for first-person lines"). The first line
   is a short summary; the body explains why.
@@ -32,7 +32,7 @@ file catalog in `docs/ARCHITECTURE.md`; CI fails when it is out of date.
 
 ## Privacy rules
 
-MeetMind handles private conversations, so these rules are strict:
+Manent handles private conversations, so these rules are strict:
 
 - Never commit real recordings, transcripts, or the names of real meeting participants: not in tests,
   fixtures, scripts, docs or commit messages. Use invented names and clearly different wording.

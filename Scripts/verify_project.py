@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MeetMind Project Verification & Architecture Integrity Gatekeeper
+Manent Project Verification & Architecture Integrity Gatekeeper
 Platform: Cross-platform (Windows, macOS, Linux)
 Target: Swift 5.9 / iOS 17+ Clean Architecture + MVVM + Observation
 Validates:
@@ -63,27 +63,27 @@ def clean_swift_delimiters(line: str) -> str:
 
 
 REQUIRED_DIRECTORIES = [
-    "MeetMind",
-    "MeetMind/DesignSystem",
-    "MeetMind/DesignSystem/Components",
-    "MeetMind/DesignSystem/Components/Buttons",
-    "MeetMind/DesignSystem/Components/Cards",
-    "MeetMind/DesignSystem/Components/Badges",
-    "MeetMind/DesignSystem/Components/Inputs",
-    "MeetMind/DesignSystem/Components/Audio",
-    "MeetMind/Models",
-    "MeetMind/Services",
-    "MeetMind/Services/Audio",
-    "MeetMind/Services/Transcription",
-    "MeetMind/Services/Intelligence",
-    "MeetMind/Services/Export",
-    "MeetMind/Services/Persistence",
-    "MeetMind/Resources",
-    "MeetMindTests",
-    "MeetMindTests/Models",
-    "MeetMindTests/Services",
-    "MeetMindTests/ViewModels",
-    "MeetMindTests/E2E",
+    "Manent",
+    "Manent/DesignSystem",
+    "Manent/DesignSystem/Components",
+    "Manent/DesignSystem/Components/Buttons",
+    "Manent/DesignSystem/Components/Cards",
+    "Manent/DesignSystem/Components/Badges",
+    "Manent/DesignSystem/Components/Inputs",
+    "Manent/DesignSystem/Components/Audio",
+    "Manent/Models",
+    "Manent/Services",
+    "Manent/Services/Audio",
+    "Manent/Services/Transcription",
+    "Manent/Services/Intelligence",
+    "Manent/Services/Export",
+    "Manent/Services/Persistence",
+    "Manent/Resources",
+    "ManentTests",
+    "ManentTests/Models",
+    "ManentTests/Services",
+    "ManentTests/ViewModels",
+    "ManentTests/E2E",
     "Scripts",
 ]
 
@@ -94,45 +94,45 @@ REQUIRED_FILES = [
     "LICENSE",
     "docs/ARCHITECTURE.md",
     "docs/TESTING.md",
-    "MeetMind.xcodeproj/project.pbxproj",
-    "MeetMind/Resources/Info.plist",
-    "MeetMind/Resources/Localizable.xcstrings",
+    "Manent.xcodeproj/project.pbxproj",
+    "Manent/Resources/Info.plist",
+    "Manent/Resources/Localizable.xcstrings",
     # Design System
-    "MeetMind/DesignSystem/Theme.swift",
-    "MeetMind/DesignSystem/Typography.swift",
-    "MeetMind/DesignSystem/Spacing.swift",
-    "MeetMind/DesignSystem/Components/Buttons/Buttons.swift",
-    "MeetMind/DesignSystem/Components/Cards/Cards.swift",
-    "MeetMind/DesignSystem/Components/Badges/Badges.swift",
-    "MeetMind/DesignSystem/Components/Inputs/Inputs.swift",
-    "MeetMind/DesignSystem/Components/Audio/AudioWaveformBar.swift",
+    "Manent/DesignSystem/Theme.swift",
+    "Manent/DesignSystem/Typography.swift",
+    "Manent/DesignSystem/Spacing.swift",
+    "Manent/DesignSystem/Components/Buttons/Buttons.swift",
+    "Manent/DesignSystem/Components/Cards/Cards.swift",
+    "Manent/DesignSystem/Components/Badges/Badges.swift",
+    "Manent/DesignSystem/Components/Inputs/Inputs.swift",
+    "Manent/DesignSystem/Components/Audio/AudioWaveformBar.swift",
     # Models & Persistence
-    "MeetMind/Models/Meeting.swift",
-    "MeetMind/Models/TranscriptSegment.swift",
-    "MeetMind/Models/Speaker.swift",
-    "MeetMind/Models/Summary.swift",
-    "MeetMind/Models/ActionItem.swift",
-    "MeetMind/Models/Note.swift",
-    "MeetMind/Models/Tag.swift",
-    "MeetMind/Models/Folder.swift",
-    "MeetMind/Models/FilterOptions.swift",
-    "MeetMind/Services/Persistence/ModelContainerFactory.swift",
+    "Manent/Models/Meeting.swift",
+    "Manent/Models/TranscriptSegment.swift",
+    "Manent/Models/Speaker.swift",
+    "Manent/Models/Summary.swift",
+    "Manent/Models/ActionItem.swift",
+    "Manent/Models/Note.swift",
+    "Manent/Models/Tag.swift",
+    "Manent/Models/Folder.swift",
+    "Manent/Models/FilterOptions.swift",
+    "Manent/Services/Persistence/ModelContainerFactory.swift",
     # Domain Services
-    "MeetMind/Services/Audio/AudioRecordingServiceProtocol.swift",
-    "MeetMind/Services/Audio/AudioRecordingService.swift",
-    "MeetMind/Services/Audio/AudioPlaybackServiceProtocol.swift",
-    "MeetMind/Services/Audio/AudioPlaybackService.swift",
-    "MeetMindTests/Mocks/MockAudioRecordingService.swift",
-    "MeetMindTests/Mocks/MockAudioPlaybackService.swift",
-    "MeetMind/Services/Transcription/SpeechTranscriptionServiceProtocol.swift",
-    "MeetMind/Services/Transcription/SpeechTranscriptionService.swift",
-    "MeetMindTests/Mocks/MockSpeechTranscriptionService.swift",
-    "MeetMind/Services/Intelligence/SummarizationServiceProtocol.swift",
-    "MeetMind/Services/Intelligence/NaturalLanguageSummarizationService.swift",
-    "MeetMindTests/Mocks/MockSummarizationService.swift",
-    "MeetMind/Services/Export/ExportServiceProtocol.swift",
-    "MeetMind/Services/Export/ExportService.swift",
-    "MeetMindTests/Mocks/MockExportService.swift",
+    "Manent/Services/Audio/AudioRecordingServiceProtocol.swift",
+    "Manent/Services/Audio/AudioRecordingService.swift",
+    "Manent/Services/Audio/AudioPlaybackServiceProtocol.swift",
+    "Manent/Services/Audio/AudioPlaybackService.swift",
+    "ManentTests/Mocks/MockAudioRecordingService.swift",
+    "ManentTests/Mocks/MockAudioPlaybackService.swift",
+    "Manent/Services/Transcription/SpeechTranscriptionServiceProtocol.swift",
+    "Manent/Services/Transcription/SpeechTranscriptionService.swift",
+    "ManentTests/Mocks/MockSpeechTranscriptionService.swift",
+    "Manent/Services/Intelligence/SummarizationServiceProtocol.swift",
+    "Manent/Services/Intelligence/NaturalLanguageSummarizationService.swift",
+    "ManentTests/Mocks/MockSummarizationService.swift",
+    "Manent/Services/Export/ExportServiceProtocol.swift",
+    "Manent/Services/Export/ExportService.swift",
+    "ManentTests/Mocks/MockExportService.swift",
     # Scripts
     "Scripts/verify_project.py",
 ]
@@ -163,7 +163,7 @@ class ProjectVerifier:
 
     def verify_all(self) -> bool:
         print("=" * 80)
-        print(f"{BOLD}{CYAN} MEETMIND PROJECT INTEGRITY & ARCHITECTURE VERIFIER{RESET}")
+        print(f"{BOLD}{CYAN} MANENT PROJECT INTEGRITY & ARCHITECTURE VERIFIER{RESET}")
         print("=" * 80)
         print(f"Target Directory: {self.root_dir}")
         print(f"Mode: {'STRICT' if self.strict else 'STANDARD ARCHITECTURE VERIFICATION'}")
@@ -207,7 +207,7 @@ class ProjectVerifier:
         # scanner ("The Xcode build system has crashed") before any compiler error
         # is printed, so catch it here.
         bad = []
-        for directory in ("MeetMind", "MeetMindTests", "OfflineEngineKit/Sources", "OfflineEngineKit/Tests"):
+        for directory in ("Manent", "ManentTests", "OfflineEngineKit/Sources", "OfflineEngineKit/Tests"):
             for root, _, files in os.walk(os.path.join(self.root_dir, directory)):
                 for name in files:
                     if not name.endswith((".swift", ".gbnf")):
@@ -257,9 +257,9 @@ class ProjectVerifier:
                 self.log_warn("Core Scaffolding Files", f"Missing files: {', '.join(missing_files)}")
 
     def verify_pbxproj_structure(self):
-        pbx_path = os.path.join(self.root_dir, "MeetMind.xcodeproj", "project.pbxproj")
+        pbx_path = os.path.join(self.root_dir, "Manent.xcodeproj", "project.pbxproj")
         if not os.path.exists(pbx_path):
-            self.log_error("Xcode Project", "MeetMind.xcodeproj/project.pbxproj not found")
+            self.log_error("Xcode Project", "Manent.xcodeproj/project.pbxproj not found")
             return
 
         with open(pbx_path, "r", encoding="utf-8", errors="replace") as f:
@@ -280,10 +280,10 @@ class ProjectVerifier:
         else:
             self.log_error("Swift Version", "Missing SWIFT_VERSION = 5.9 in project.pbxproj")
 
-        if "com.meetmind.app" in content:
-            self.log_pass("Bundle Identifier", "Bundle identifier com.meetmind.app configured")
+        if "com.manent.app" in content:
+            self.log_pass("Bundle Identifier", "Bundle identifier com.manent.app configured")
         else:
-            self.log_error("Bundle Identifier", "Missing bundle identifier com.meetmind.app in project.pbxproj")
+            self.log_error("Bundle Identifier", "Missing bundle identifier com.manent.app in project.pbxproj")
 
         if "PBXNativeTarget" in content:
             self.log_pass("PBX Targets", "PBXNativeTarget build configurations defined")
@@ -291,9 +291,9 @@ class ProjectVerifier:
             self.log_error("PBX Targets", "Missing PBXNativeTarget section in project.pbxproj")
 
     def verify_info_plist(self):
-        plist_path = os.path.join(self.root_dir, "MeetMind", "Resources", "Info.plist")
+        plist_path = os.path.join(self.root_dir, "Manent", "Resources", "Info.plist")
         if not os.path.exists(plist_path):
-            self.log_error("Info.plist", "MeetMind/Resources/Info.plist not found")
+            self.log_error("Info.plist", "Manent/Resources/Info.plist not found")
             return
 
         with open(plist_path, "r", encoding="utf-8", errors="replace") as f:
@@ -321,7 +321,7 @@ class ProjectVerifier:
             self.log_error("Background Audio", "Missing UIBackgroundModes with audio in Info.plist")
 
     def verify_assets_catalog(self):
-        assets_dir = os.path.join(self.root_dir, "MeetMind", "Resources", "Assets.xcassets")
+        assets_dir = os.path.join(self.root_dir, "Manent", "Resources", "Assets.xcassets")
         if not os.path.exists(assets_dir):
             self.log_warn("Assets Catalog", "Assets.xcassets not yet populated (UI themes defined in Theme.swift)")
             return
@@ -426,9 +426,9 @@ class ProjectVerifier:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="MeetMind Project Verification Gatekeeper")
+    parser = argparse.ArgumentParser(description="Manent Project Verification Gatekeeper")
     parser.add_argument("--strict", action="store_true", help="Fail if any optional component is missing")
-    parser.add_argument("--root", default=".", help="Root directory of the MeetMind repository")
+    parser.add_argument("--root", default=".", help="Root directory of the Manent repository")
     args = parser.parse_args()
 
     verifier = ProjectVerifier(root_dir=args.root, strict=args.strict)

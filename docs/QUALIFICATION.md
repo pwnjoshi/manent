@@ -144,7 +144,7 @@ and a synthetic Hinglish text fixture are available for engine smoke tests.
 Choose a local audio file to test speech/diarization; successful transcription
 becomes the input for subsequent task-analysis benchmarks. Benchmarks never
 create or modify saved meetings, active tasks, or reminders.
-Build 6 also lets you choose an existing MeetMind recording directly, so no audio
+Build 6 also lets you choose an existing Manent recording directly, so no audio
 has to leave the app to test the new engines. Selecting different audio clears
 the previous transcript to prevent analysis of stale or synthetic text.
 
@@ -160,7 +160,7 @@ The helper filters device output to content-free benchmark markers. The underlyi
 developer launch command is:
 
 ```powershell
-build/device-tools/Scripts/python.exe -m pymobiledevice3 developer dvt launch 'com.meetmind.app.JK2M3K5ACG --offline-benchmark --benchmark-model=qwen-1.7b' --userspace --stream
+build/device-tools/Scripts/python.exe -m pymobiledevice3 developer dvt launch 'com.manent.app.JK2M3K5ACG --offline-benchmark --benchmark-model=qwen-1.7b' --userspace --stream
 ```
 
 The launch flag selects the isolated lab, downloads the selected public model if

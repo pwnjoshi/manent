@@ -1,6 +1,6 @@
 # Manent — complete architecture
 
-Written from the source on 30 November 2026 (branch `main`, commit `e13d9a4`). The Xcode target, scheme and bundle ID still use the old name **MeetMind**. The app shows the name **Manent**.
+Written from the source on 30 November 2026 (branch `main`, commit `e13d9a4`).
 
 > This document describes the code as it is now. [`architecture/roadmap-v2.md`](architecture/roadmap-v2.md) is the target plan, and section 12 notes where the code still differs from it.
 
@@ -27,7 +27,7 @@ Manent is an iPhone app for meetings. It has no account and no server. It record
 mindmap
   root((Manent<br/>offline meeting app))
     App shell
-      MeetMindApp + AppDelegate
+      ManentApp + AppDelegate
       AppState sheets alerts tabs
       NavigationRouter deep links restore
       RootView MainTabView
@@ -169,13 +169,13 @@ The rule: views stay thin, view models hold screen state on `@MainActor`, servic
 
 | Component | Role |
 |---|---|
-| `MeetMindApp` | `@main`. Builds the SwiftData `ModelContainer` (`ModelContainerFactory.createProductionContainer`). If a deletion journal exists, it finishes the interrupted erase before showing any UI. Handles diagnostic launch flags (`--diagnose-storage`, `--offline-benchmark`, `--offline-pipeline-smoke`, `--offline-hindi-smoke`, `--offline-evaluation`) |
-| `MeetMindAppDelegate` | Registers the background scheduler. Flips `ComputeEnvironment.setGPUAvailable` on background/foreground, because iOS rejects GPU work from background apps. Routes a tap on a "minutes ready" notification to the right meeting (`completedMeetingID`) |
+| `ManentApp` | `@main`. Builds the SwiftData `ModelContainer` (`ModelContainerFactory.createProductionContainer`). If a deletion journal exists, it finishes the interrupted erase before showing any UI. Handles diagnostic launch flags (`--diagnose-storage`, `--offline-benchmark`, `--offline-pipeline-smoke`, `--offline-hindi-smoke`, `--offline-evaluation`) |
+| `ManentAppDelegate` | Registers the background scheduler. Flips `ComputeEnvironment.setGPUAvailable` on background/foreground, because iOS rejects GPU work from background apps. Routes a tap on a "minutes ready" notification to the right meeting (`completedMeetingID`) |
 | `AppState` | Onboarding flag, active tab, badge count, global sheet (`AppSheet`) and alert (`AppAlert`) presentation |
 | `NavigationRouter` | One navigation path per tab: `push`, `navigate`, `pop`, `popToRoot`, `handleDeepLink`, plus snapshot/restore of navigation state |
 | `MainTabView` | **Meetings** (`HomeDashboardView`), **Actions** (`ActionItemsConsoleView`, with a badge for pending items), **Search** (`SearchConsoleView`, uses the iOS 18+ search tab role). Settings opens from the profile button and is not a tab |
 | `RootView`, `RootSheetViews`, `RootAlertModifier` | Switch between onboarding and the main UI, and host app-wide sheets and alerts |
-| `AppEnvironment` | The composition root. `MeetMindApp` builds it once and puts it in the SwiftUI environment (`\.appEnvironment`). It holds every app service and store (analysis pipeline, Vidur engine, job, model, record, review, minutes, voice, task, Vidur, calendar and other stores) and builds each `AnalysisCoordinator` and `DeletionCoordinator` |
+| `AppEnvironment` | The composition root. `ManentApp` builds it once and puts it in the SwiftUI environment (`\.appEnvironment`). It holds every app service and store (analysis pipeline, Vidur engine, job, model, record, review, minutes, voice, task, Vidur, calendar and other stores) and builds each `AnalysisCoordinator` and `DeletionCoordinator` |
 | `RecordingRecoveryCenter` | At launch, finds recordings cut off by a crash or kill (`RecordingTakeJournal`) and offers to recover them as a new meeting or delete them |
 
 ---
@@ -431,8 +431,8 @@ flowchart TD
 1. **The stored lifecycle value is still a string.** `Meeting.analysisState` keeps its raw string so existing stores need no migration, but app code reads and writes it through the typed `Meeting.analysisPhase` (`MeetingAnalysisPhase`), and `MeetingLifecycle` switches over that enum. A new phase now has to be added to the enum, so the compiler catches every place that routes on it.
 2. **Three test hooks remain in `LiveRecordingViewModel`.** `simulateTimerTick`, `simulateAudioPowerUpdate` and `simulateSpeechChunk` drive real state in the view-model tests and are marked as test support. The hooks that only faked state (route badges, network drop, silence decay, the settings network flag, the meeting-detail summary and audio hooks) have been removed, along with the old edit, reassignment, gallery and Ask AI sheet state in `MeetingDetailViewModel`.
 3. **Three minutes renderers coexist.** `ExportService` (`DocumentSnapshot`: share and export-all PDF, Markdown and plain text), `MoMPDFRenderer` (the formal Minutes of Meeting document) and `MinutesPDFRenderer` (Minutes Studio) each lay out the minutes. They read the same reviewed content, but their layouts differ, so a shared PDF can look different from the formal document. Choosing one canonical document is a product decision (what recipients should receive), and it needs a check on the device before the other renderers are deleted.
-4. **The `.shared` defaults remain only as test and fallback seams.** `AppEnvironment` (`App/AppEnvironment.swift`) is the composition root. `MeetMindApp` builds it once, passes it down with `.environment(\.appEnvironment, …)` and hands it to the background scheduler and the Vidur answer service at launch. It gathers every app service and store: the analysis pipeline and Vidur engine, the job, model and meeting record stores, processing auto-start, the continued run, review states, approvals, minutes-of-meeting sidecars, Minutes Studio, voice profiles, task replies and history, signatures, Vidur preferences and sessions, connectivity, meeting prep and the Apple Calendar connection. It builds every `AnalysisCoordinator` and `DeletionCoordinator`. Views pass it into the view models they create, including those made in a view's `init` (they take a `services:` argument) and meeting setup (`MeetingSetupViewModel.use(_:)`). Views also pass its stores into helpers such as `MeetingAttendanceBook`, `MoMDocumentBuilder`, `MeetingLifecycleResolver`, `ExportService` and `SpeakerVoiceNaming`. The `.shared` accessors and the `= .shared` / `= .live` default arguments stay so tests, previews and visual fixtures still compile; production paths pass the environment explicitly. Two singletons are intentionally left out. `TranscriptReuseRegistry.shared` is written by `OfflineEngineKit`'s pipeline itself, so the app must read the same instance. `ContinuedAnalysisRun` refers to `.shared` from its own system callbacks. Risk: a new view or view model that forgets to pass `services` silently gets the live defaults, which is correct today but hides the dependency. Review new `= .shared` defaults with that in mind.
-5. **Schema migration has no fixture yet.** The store is versioned (`SchemaV1` and an empty `MeetMindMigrationPlan` in `ModelContainerFactory`). Before the first `SchemaV2`, add a test that opens a store written by the released build, so the first real migration runs against real data.
+4. **The `.shared` defaults remain only as test and fallback seams.** `AppEnvironment` (`App/AppEnvironment.swift`) is the composition root. `ManentApp` builds it once, passes it down with `.environment(\.appEnvironment, …)` and hands it to the background scheduler and the Vidur answer service at launch. It gathers every app service and store: the analysis pipeline and Vidur engine, the job, model and meeting record stores, processing auto-start, the continued run, review states, approvals, minutes-of-meeting sidecars, Minutes Studio, voice profiles, task replies and history, signatures, Vidur preferences and sessions, connectivity, meeting prep and the Apple Calendar connection. It builds every `AnalysisCoordinator` and `DeletionCoordinator`. Views pass it into the view models they create, including those made in a view's `init` (they take a `services:` argument) and meeting setup (`MeetingSetupViewModel.use(_:)`). Views also pass its stores into helpers such as `MeetingAttendanceBook`, `MoMDocumentBuilder`, `MeetingLifecycleResolver`, `ExportService` and `SpeakerVoiceNaming`. The `.shared` accessors and the `= .shared` / `= .live` default arguments stay so tests, previews and visual fixtures still compile; production paths pass the environment explicitly. Two singletons are intentionally left out. `TranscriptReuseRegistry.shared` is written by `OfflineEngineKit`'s pipeline itself, so the app must read the same instance. `ContinuedAnalysisRun` refers to `.shared` from its own system callbacks. Risk: a new view or view model that forgets to pass `services` silently gets the live defaults, which is correct today but hides the dependency. Review new `= .shared` defaults with that in mind.
+5. **Schema migration has no fixture yet.** The store is versioned (`SchemaV1` and an empty `ManentMigrationPlan` in `ModelContainerFactory`). Before the first `SchemaV2`, add a test that opens a store written by the released build, so the first real migration runs against real data.
 6. **Stale documents.** The original milestone plan has been removed; this file is the current description of the app.
 7. **Speed numbers are mostly not measured end to end.** `docs/VIDUR.md` says Vidur latency is calculated from per-token speeds. Before you quote numbers in a report or viva, measure them on the iPhone 15 (`Scripts/device_benchmark.py`) and report WER, speaker error and task precision/recall on a labelled golden set (`docs/EVALUATION.md`). Real multi-speaker Hinglish accuracy is the claim that most needs evidence.
 
@@ -442,7 +442,7 @@ flowchart TD
 
 | Suite | Files | Covers |
 |---|---|---|
-| `MeetMindTests/` | 70 | E2E flows (recording → summary, actions, export, search, onboarding), view models, services, meeting record, Vidur tiering, recording, settings |
+| `ManentTests/` | 70 | E2E flows (recording → summary, actions, export, search, onboarding), view models, services, meeting record, Vidur tiering, recording, settings |
 | `OfflineEngineKit/Tests/` | 49 | Analysis contract and sanitization, reducer, checkpoint recovery, task precision, Hindi minutes and romanizer, speech region and language, model verification, resumable download, memory admission, voice matching, and Vidur (quick, RAG index/retriever/prompt/answer/evaluation, real conversations) |
 | `Scripts/` (Python) | 30 | Project verification and pbxproj sync, model manifest generation, llama.cpp preparation, CI model install, simulator and device evaluation, WER and task scoring, synthetic meetings, IPA validation, release tools |
 | `.github/workflows` | 3 | `build_ios.yml` (build, tests, smoke test, IPA), `eval.yml` (manual accuracy run), `release.yml` |
@@ -451,9 +451,9 @@ flowchart TD
 
 ## Appendix A — Complete type and function catalog
 
-Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift files, 2786 `func` declarations (app target + OfflineEngineKit; tests excluded). Each line lists the file, its line count, the types it declares, and every function name it declares (overloads shown once). Regenerate rather than hand-edit.
+Generated from the source by `Scripts/docs_catalog.py` on 2026-12-18: 406 Swift files, 2786 `func` declarations (app target + OfflineEngineKit; tests excluded). Each line lists the file, its line count, the types it declares, and every function name it declares (overloads shown once). Regenerate rather than hand-edit.
 
-### `MeetMind/App/` — 8 files, 32 functions
+### `Manent/App/` — 8 files, 32 functions
 
 - **AppDiagnostics.swift** (16 lines) · types: `AppDiagnostics`
   functions: `requested`
@@ -461,17 +461,17 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
   functions: `analysisCoordinator`, `deletionCoordinator`
 - **AppState.swift** (125 lines) · types: `AppSheet`, `AppAlert`, `AppState`
   functions: `completeOnboarding`, `resetOnboarding`, `handleTabReselection`, `updateBadgeCount`, `presentSheet`, `dismissSheet`, `showAlert`, `dismissAlert`
-- **MeetMindApp+VisualFixtures.swift** (176 lines) · types: `ProfileVisualFixture`, `MeetingFixtureState`
+- **ManentApp+VisualFixtures.swift** (176 lines) · types: `ProfileVisualFixture`, `MeetingFixtureState`
   functions: `profileVisualFixture`, `createProfileFixture`, `homeVisualFixture`, `createHomeFixture`, `add`, `meetingVisualFixture`, `createMeetingFixture`, `recordingVisualFixture`
-- **MeetMindApp.swift** (226 lines) · types: `MeetMindApp`
+- **ManentApp.swift** (226 lines) · types: `ManentApp`
   functions: `startupFailureReference`, `resumeDeletion`
-- **MeetMindAppDelegate.swift** (47 lines) · types: `MeetMindAppDelegate`
+- **ManentAppDelegate.swift** (47 lines) · types: `ManentAppDelegate`
   functions: `application`, `trackGPUAvailability`, `userNotificationCenter`
 - **NavigationRouter.swift** (116 lines) · types: `NavigationRestorationSnapshot`, `NavigationRouter`
   functions: `push`, `navigate`, `pop`, `popToRoot`, `handleDeepLink`, `createRestorationSnapshot`, `restore`
 - **NavigationTypes.swift** (16 lines) · types: `TabIdentifier`, `NavigationDestination`
 
-### `MeetMind/DesignSystem/` — 3 files, 5 functions
+### `Manent/DesignSystem/` — 3 files, 5 functions
 
 - **Spacing.swift** (73 lines) · types: `Spacing`, `Radius`, `Elevation`, `ShadowConfig`
   functions: `applyShadow`
@@ -479,7 +479,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **Typography.swift** (98 lines) · types: `TypographyStyle`, `Typography`, `ScaledSystemFont`
   functions: `textStyle`, `body`, `typography`, `scaledFont`
 
-### `MeetMind/DesignSystem/Components/` — 4 files, 20 functions
+### `Manent/DesignSystem/Components/` — 4 files, 20 functions
 
 - **ImportantGlow.swift** (174 lines) · types: `ImportantGlowPalette`, `ImportantAngleReader`, `ImportantGlowBorder`, `ImportantBadge`, `Style`
   functions: `angle`, `body`, `gradient`, `importantGlowBorder`
@@ -490,19 +490,19 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **ToolbarButtonStyles.swift** (75 lines) · types: `ToolbarConfirmButtonStyle`, `ToolbarProminentTextButtonStyle`, `ToolbarGlass`
   functions: `body`, `legacy`, `toolbarProminentTextButtonStyle`, `toolbarConfirmButtonStyle`
 
-### `MeetMind/DesignSystem/Components/Badges/` — 1 files, 0 functions
+### `Manent/DesignSystem/Components/Badges/` — 1 files, 0 functions
 
 - **Badges.swift** (47 lines) · types: `StatusBadge`
 
-### `MeetMind/DesignSystem/Components/Buttons/` — 1 files, 0 functions
+### `Manent/DesignSystem/Components/Buttons/` — 1 files, 0 functions
 
 - **Buttons.swift** (86 lines) · types: `PrimaryButton`, `GhostButton`
 
-### `MeetMind/DesignSystem/Components/Inputs/` — 1 files, 0 functions
+### `Manent/DesignSystem/Components/Inputs/` — 1 files, 0 functions
 
 - **Inputs.swift** (44 lines) · types: `CustomTextField`
 
-### `MeetMind/Models/` — 17 files, 27 functions
+### `Manent/Models/` — 17 files, 27 functions
 
 - **ActionItem.swift** (202 lines) · types: `ActionPriority`, `ActionItem`
   functions: `toggleCompleted`
@@ -531,7 +531,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
   functions: `updateText`
 - **UserProfile.swift** (73 lines) · types: `UserProfile`, `CodingKeys`
 
-### `MeetMind/Services/Analysis/` — 6 files, 82 functions
+### `Manent/Services/Analysis/` — 6 files, 82 functions
 
 - **AnalysisCoordinator.swift** (680 lines) · types: `AnalysisCoordinator`, `SavedMinutes`, `ReprocessDrafts`, `MeetingAnalysisRunning`
   functions: `prepare`, `snapshot`, `modelStatus`, `markModelsRequired`, `downloadAndVerify`, `enqueue`, `run`, `commitDraftMinutes`, `reached`, `commitTranscriptCheckpoint`, `repairPromptExampleLeaks`, `itemCount`, `unreviewedCorrections`, `minutesFields`, `reprocessMinutes`, `commitReprocessDraft`, `restoreMinutes`, `savedTurns`, `commitMinutes`, `applyMinutes`, `writeMinutes`, `isPlaceholderAgenda`, `normalizedAgendaKey`, `replaceTranscript`, `fetchMeeting`, `requiredProfiles`, `persistPreparationFailure`, `sourceFingerprint`, `requiredSnapshot`, `mapFailure`, `uniqueTexts`
@@ -546,7 +546,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **ScreenWakeLock.swift** (59 lines) · types: `ScreenWakeLock`, `Hold`
   functions: `hold`, `reassert`, `allowSleep`, `releaseOne`, `release`
 
-### `MeetMind/Services/Audio/` — 10 files, 74 functions
+### `Manent/Services/Audio/` — 10 files, 74 functions
 
 - **AudioPlaybackService.swift** (216 lines) · types: `AudioPlaybackService`
   functions: `loadAudio`, `play`, `pause`, `stop`, `seek`, `addTimeObserver`, `removeTimeObserver`, `startPolling`, `stopPolling`, `notifyObservers`, `audioPlayerDidFinishPlaying`
@@ -569,14 +569,14 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **RollingAudioChunkWriter.swift** (175 lines) · types: `RecordingAudioChunk`, `RecordingAudioChunkManifest`, `RollingAudioChunkWriter`
   functions: `append`, `finish`, `discard`, `beginChunk`, `sealActiveChunk`, `retainOverlap`, `copy`, `persistManifest`
 
-### `MeetMind/Services/Background/` — 2 files, 33 functions
+### `Manent/Services/Background/` — 2 files, 33 functions
 
 - **ContinuedAnalysisRun.swift** (265 lines) · types: `ContinuedAnalysisRun`, `Active`
   functions: `isRunning`, `stage`, `start`, `report`, `cancel`, `finish`, `continuedTaskIdentifier`, `submitContinuedTask`, `attach`, `systemExpired`, `band`, `subtitle`, `updateSystemProgress`, `startTicker`, `didEnterBackground`, `gracePeriodExpired`, `endGracePeriod`
 - **OfflineAnalysisBackgroundScheduler.swift** (276 lines) · types: `OfflineAnalysisBackgroundScheduler`
   functions: `useApplicationContainer`, `stage`, `isRunning`, `status`, `scheduleInitialSetup`, `register`, `schedule`, `remove`, `submit`, `queuedJobsRequireNetwork`, `handle`, `legacyMeetingIDs`, `importLegacyQueueIfNeeded`, `persistSchedulerFailure`, `refreshCache`, `postCompletionNotification`
 
-### `MeetMind/Services/Calendar/` — 7 files, 46 functions
+### `Manent/Services/Calendar/` — 7 files, 46 functions
 
 - **AppleCalendarService.swift** (109 lines) · types: `CalendarAccess`, `CalendarServiceError`, `CalendarServicing`, `AppleCalendarService`
   functions: `requestFullAccess`, `upsertEvent`
@@ -593,19 +593,19 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **SeriesDiff.swift** (248 lines) · types: `SeriesActionSnapshot`, `SeriesMeetingSnapshot`, `SeriesDiffEntry`, `SeriesDiff`, `SeriesDiffEngine`
   functions: `make`, `normalize`, `agendaItems`, `compare`, `entry`, `present`, `unique`, `uniqueActions`
 
-### `MeetMind/Services/Connectivity/` — 1 files, 2 functions
+### `Manent/Services/Connectivity/` — 1 files, 2 functions
 
 - **ConnectivityMonitor.swift** (99 lines) · types: `ConnectivityKind`, `ConnectivitySnapshot`, `DownloadNetworkDecision`, `DownloadAccessPolicy`, `ConnectivityMonitor`
   functions: `map`, `decision`
 
-### `MeetMind/Services/Diagnostics/` — 2 files, 11 functions
+### `Manent/Services/Diagnostics/` — 2 files, 11 functions
 
 - **DiagnosticMeetingLauncher.swift** (80 lines) · types: `DiagnosticMeetingLauncher`, `Request`
   functions: `request`, `newestMeeting`, `runIfRequested`
 - **EvaluationRunner.swift** (189 lines) · types: `EvaluationRunner`, `Options`, `LabelContext`
   functions: `line`, `options`, `evaluationRoot`, `audioFile`, `labelContext`, `deviceIdentifier`, `reportEnvironment`, `runAll`
 
-### `MeetMind/Services/Export/` — 3 files, 20 functions
+### `Manent/Services/Export/` — 3 files, 20 functions
 
 - **ExportAllSelection.swift** (44 lines) · types: `ExportAllRange`, `ExportAllSelection`
   functions: `cutoff`, `isFinalized`, `meetings`
@@ -614,21 +614,21 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **ExportServiceProtocol.swift** (31 lines) · types: `ExportError`, `ExportServiceProtocol`
   functions: `generatePDFReport`, `generateMarkdown`, `generatePlainText`
 
-### `MeetMind/Services/Integration/` — 2 files, 4 functions
+### `Manent/Services/Integration/` — 2 files, 4 functions
 
 - **RemindersSyncServiceProtocol.swift** (21 lines) · types: `RemindersAuthorizationStatus`, `RemindersSyncServiceProtocol`
   functions: `requestAuthorization`, `syncActionItems`
 - **SystemRemindersSyncService.swift** (66 lines) · types: `SystemRemindersSyncService`
   functions: `requestAuthorization`, `syncActionItems`
 
-### `MeetMind/Services/LocalInbox/` — 2 files, 12 functions
+### `Manent/Services/LocalInbox/` — 2 files, 12 functions
 
 - **LocalInbox.swift** (192 lines) · types: `LocalInboxKind`, `LocalInboxItem`, `LocalInboxMeetingInput`, `LocalInboxTaskInput`, `LocalInboxBuilder`, `LocalInboxReadStore`
   functions: `items`, `markRead`, `markAllRead`, `unreadCount`, `reset`, `remove`
 - **LocalRecordingStorage.swift** (72 lines) · types: `LocalRecordingFile`, `LocalRecordingStorage`
   functions: `fileSize`, `totalBytes`, `newestFirst`, `formatted`, `removeAudioFiles`
 
-### `MeetMind/Services/MeetingRecord/` — 4 files, 39 functions
+### `Manent/Services/MeetingRecord/` — 4 files, 39 functions
 
 - **MeetingMinutesContent.swift** (265 lines) · types: `OpenIssueDetector`, `MeetingMinutesContent`, `Person`, `Decision`, `ActionLine`, `Suggestion`
   functions: `isOpenIssue`, `partition`, `explicitOpenIssues`, `collect`, `uniqueTrimmed`, `containsWholePhrase`, `make`, `decisionLine`, `readableSummary`, `clean`
@@ -639,7 +639,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **NotesOnlyMinutes.swift** (216 lines) · types: `NotesOnlyActionDraft`, `NotesOnlyDraft`, `NotesOnlyMinutesError`, `NotesOnlyMinutesBuilder`
   functions: `discussionParagraphs`, `discussionPoints`, `stripMarker`, `save`
 
-### `MeetMind/Services/MinutesStudio/` — 4 files, 42 functions
+### `Manent/Services/MinutesStudio/` — 4 files, 42 functions
 
 - **MinutesDocumentBuilder.swift** (306 lines) · types: `MinutesParticipant`, `MinutesActionLine`, `MinutesMeetingSnapshot`, `MinutesDocument`, `BlockStyle`, `Block`, `MinutesDocumentBuilder`
   functions: `make`, `status`, `confirmedCount`, `absentIDs`, `headerLines`, `dateLine`, `dayMonthYear`, `build`, `block`, `statusFor`
@@ -650,7 +650,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **MinutesStudioStore.swift** (293 lines) · types: `MinutesStudioError`, `MinutesStudioStore`
   functions: `templateFileURL`, `letterheadFileURL`, `config`, `save`, `remove`, `eraseAll`, `template`, `letterhead`, `templateName`, `letterheadName`, `saveCurrentSetup`, `importTemplatePDF`, `deleteTemplate`, `addLetterhead`, `deleteLetterhead`, `cleanName`, `copyIn`, `persistLibrary`, `persistConfigs`, `readThrowing`, `write`, `writeThrowing`
 
-### `MeetMind/Services/MoM/` — 10 files, 41 functions
+### `Manent/Services/MoM/` — 10 files, 41 functions
 
 - **MoMDocument.swift** (364 lines) · types: `MoMStatusKind`, `MoMDocumentModel`, `PersonRow`, `ActionRow`, `PreviousMinutes`, `SignOff`, `MoMDocumentBuilder`
   functions: `longDate`, `ordinal`, `seriesMeetings`, `build`, `current`
@@ -671,7 +671,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **TextLineDiff.swift** (75 lines) · types: `TextLineDiff`, `Change`, `Hunk`
   functions: `changes`, `hunks`, `lines`
 
-### `MeetMind/Services/People/` — 7 files, 65 functions
+### `Manent/Services/People/` — 7 files, 65 functions
 
 - **ContactsDirectory.swift** (46 lines) · types: `ContactsDirectory`
   functions: `key`, `richness`, `people`, `color`, `cleaned`
@@ -688,7 +688,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **MeetingVoiceSamples.swift** (115 lines) · types: `MeetingVoiceSample`, `MeetingVoiceStats`, `MeetingVoiceSamples`
   functions: `samples`, `stats`, `longest`
 
-### `MeetMind/Services/Permissions/` — 3 files, 10 functions
+### `Manent/Services/Permissions/` — 3 files, 10 functions
 
 - **MockPermissionsService.swift** (44 lines) · types: `MockPermissionsService`
   functions: `status`, `requestPermission`, `requestAllPermissions`, `setStatus`
@@ -697,18 +697,18 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **SystemPermissionsService.swift** (150 lines) · types: `SystemPermissionsService`
   functions: `status`, `requestPermission`, `requestAllPermissions`
 
-### `MeetMind/Services/Persistence/` — 4 files, 27 functions
+### `Manent/Services/Persistence/` — 4 files, 27 functions
 
 - **DeletionCoordinator.swift** (502 lines) · types: `DeletionFailure`, `DeletionCoordinatorError`, `DeletionCoordinator`, `Report`, `Journal`, `Operation`
   functions: `deleteMeeting`, `eraseAll`, `resumePendingDeletionIfNeeded`, `makeJournal`, `execute`, `attempt`, `deleteMeetings`, `deleteAllSwiftData`, `verify`, `write`, `enumeratedLoosePrivateFiles`, `regularFiles`, `isOwned`, `uniqueOwned`, `unique`, `deduplicated`
-- **ModelContainerFactory.swift** (69 lines) · types: `SchemaV1`, `MeetMindMigrationPlan`, `ModelContainerFactory`
+- **ModelContainerFactory.swift** (69 lines) · types: `SchemaV1`, `ManentMigrationPlan`, `ModelContainerFactory`
   functions: `createInMemoryContainer`, `createProductionContainer`
 - **ModelContextSaving.swift** (63 lines) · types: `PersistenceLog`, `SaveFailureAlert`
   functions: `saveLogged`, `saveUserEdit`, `saveFailed`, `present`
 - **UserContentInventory.swift** (104 lines) · types: `SidecarStoreError`, `MeetingSidecarStore`, `UserContentInventory`
   functions: `remove`, `eraseAll`, `live`, `meetingDirectories`, `meetingFiles`
 
-### `MeetMind/Services/Preferences/` — 7 files, 25 functions
+### `Manent/Services/Preferences/` — 7 files, 25 functions
 
 - **HindiScriptPreference.swift** (48 lines) · types: `HindiScriptStyle`, `HindiScriptPreference`
   functions: `current`, `set`, `display`
@@ -725,37 +725,37 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **VoiceMemoryPreferences.swift** (30 lines) · types: `VoiceMemoryPreferences`, `State`
   functions: `state`, `set`, `isOn`
 
-### `MeetMind/Services/RecordingRecovery/` — 2 files, 35 functions
+### `Manent/Services/RecordingRecovery/` — 2 files, 35 functions
 
 - **RecordingRecoveryCoordinator.swift** (299 lines) · types: `RecoveredRecordingNotice`, `PendingRecordingRecoveryReason`, `PendingRecordingRecovery`, `RecordingRecoveryReport`, `RecordingRecoveryCoordinator`, `RecordingRecoveryCenter`
   functions: `recoverInterruptedRecordings`, `recoverAsNewMeeting`, `deletePendingRecovery`, `attach`, `fetchMeeting`, `meetingOwns`, `validationCode`, `run`, `recoverPendingAsNew`, `confirmDeletePending`, `presentPendingPrompt`, `dismissPendingPrompt`, `dismissNotice`
 - **RecordingTakeJournal.swift** (371 lines) · types: `RecordingTakeState`, `RecordingTakeJournal`, `RecordingRecoveryError`, `RecordingTakeJournalStore`
   functions: `live`, `journalURL`, `relativeAudioPath`, `audioURL`, `createBeforeRecording`, `load`, `loadAll`, `transition`, `updateDurationIfNeeded`, `recordFailure`, `remove`, `removeAll`, `assertDestinationAvailable`, `quarantineInvalidAudio`, `deleteAudioAndJournal`, `inspectExisting`, `decode`, `write`, `createProtectedDirectory`, `canTransition`, `isSafeRelativePath`, `validationCode`
 
-### `MeetMind/Services/Review/` — 2 files, 19 functions
+### `Manent/Services/Review/` — 2 files, 19 functions
 
 - **MinutesApproval.swift** (215 lines) · types: `ApprovalChecklistInput`, `ApprovalCheck`, `Kind`, `ApprovalChecklist`, `MinutesApprovalText`, `MinutesApprovalRecord`, `Channel`, `MinutesApprovalStore`
   functions: `make`, `evaluate`, `versionTag`, `defaultURL`, `records`, `add`, `remove`, `eraseAll`, `persist`
 - **ReviewStateStore.swift** (178 lines) · types: `ReviewStateRecord`, `ReviewStateStoreError`, `ReviewStateStore`, `Envelope`
   functions: `acknowledgements`, `defaultFileURL`, `record`, `setAcknowledgement`, `finalize`, `bootstrapFinalization`, `remove`, `eraseAll`, `update`, `persist`
 
-### `MeetMind/Services/Shared/` — 4 files, 5 functions
+### `Manent/Services/Shared/` — 4 files, 5 functions
 
-- **AppInfo.swift** (28 lines) · types: `AppInfo`, `AppLog`, `Brand`
+- **AppInfo.swift** (27 lines) · types: `AppInfo`, `AppLog`, `Brand`
   functions: `string`
 - **Data+SHA256.swift** (9 lines)
 - **Formatters.swift** (35 lines) · types: `Formatters`
   functions: `bytes`, `timecode`, `clock`, `wholeSeconds`
 - **PersistenceKeys.swift** (58 lines) · types: `PersistenceKeys`
 
-### `MeetMind/Services/Speakers/` — 2 files, 24 functions
+### `Manent/Services/Speakers/` — 2 files, 24 functions
 
 - **SpeakerVoiceNaming.swift** (170 lines) · types: `SpeakerVoiceNaming`
   functions: `apply`, `learn`, `match`, `person`, `sameVoices`, `currentUser`, `enrollSamples`, `withoutVoiceEmbeddings`
 - **VoiceProfileStore.swift** (197 lines) · types: `MeetingVoiceRecord`, `VoiceProfileStore`, `Snapshot`
   functions: `storeURL`, `defaultFileURL`, `profiles`, `profile`, `learn`, `record`, `setRecord`, `removeMeeting`, `hasMeeting`, `rememberedPersonIDs`, `meetingCount`, `forget`, `forgetAllVoices`, `eraseAll`, `locked`, `persist`
 
-### `MeetMind/Services/Tasks/` — 5 files, 35 functions
+### `Manent/Services/Tasks/` — 5 files, 35 functions
 
 - **ActionCompletionHistory.swift** (125 lines) · types: `ActionCompletionPlace`, `ActionCompletionEvent`, `ActionCompletionHistory`, `ActionCompletion`
   functions: `storeURL`, `events`, `record`, `remove`, `eraseAll`, `load`, `persist`, `set`
@@ -768,7 +768,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **TaskResponseStore.swift** (135 lines) · types: `TaskResponseKind`, `TaskResponse`, `TaskResponseStore`
   functions: `shareText`, `defaultFileURL`, `response`, `record`, `remove`, `eraseAll`, `load`, `persist`
 
-### `MeetMind/Services/Transcription/` — 11 files, 123 functions
+### `Manent/Services/Transcription/` — 11 files, 123 functions
 
 - **CaptionAudioPipeline.swift** (216 lines) · types: `CaptionAudioSource`, `CaptionAudioRouter`, `CaptionResultSink`, `CaptionAssembler`, `CaptionAudioConverter`
   functions: `attach`, `release`, `detach`, `send`, `finish`, `setAutoCommit`, `updateOpen`, `clearOpen`, `commit`, `notice`, `convert`
@@ -793,7 +793,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **SpeechTranscriptionServiceProtocol.swift** (80 lines) · types: `LiveTranscriptSegment`, `LiveTranscriptChunk`, `SpeechTranscriptionError`, `SpeechTranscriptionServiceProtocol`
   functions: `requestAuthorization`, `startLiveTranscription`, `stopLiveTranscription`, `transcribeAudioFile`
 
-### `MeetMind/Services/Vidur/` — 13 files, 82 functions
+### `Manent/Services/Vidur/` — 13 files, 82 functions
 
 - **AppleIntelligenceAnswerer.swift** (53 lines) · types: `AppleIntelligenceAnswerer`, `AnswerError`
   functions: `answer`, `isNotDiscussed`
@@ -822,7 +822,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **VidurTransliteration.swift** (67 lines) · types: `VidurTransliteration`
   functions: `skeleton`, `push`, `isDevanagari`
 
-### `MeetMind/ViewModels/` — 9 files, 159 functions
+### `Manent/ViewModels/` — 9 files, 159 functions
 
 - **ActionItemsViewModel.swift** (478 lines) · types: `ActionItemFilterScope`, `ActionItemGrouping`, `SheetMode`, `ActionItemGroupSection`, `ActionItemsViewModel`
   functions: `isWaitingOnOthers`, `availableMeetings`, `createAction`, `presentCreateSheet`, `fetchActionItems`, `loadActionItems`, `toggleCompletion`, `hasStrikethrough`, `badgeColorHex`, `assigneeDisplayName`, `formatDueDate`, `isOverdue`, `dueDateBadgeColorHex`, `openCreateSheet`, `openEditSheet`, `saveActionItem`, `syncAllToAppleReminders`, `deleteActionItem`, `setModelContext`, `cancelSheet`, `destinationForTask`, `syncPendingToAppleReminders`, `syncToAppleReminders`, `setFilterScope`, `setGrouping`, `bulkComplete`
@@ -843,7 +843,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **SettingsViewModel.swift** (417 lines) · types: `ThemeMode`, `ColorSchemePreference`, `SummaryStyle`, `ColorPalette`, `TypographyTokens`, `LanguageOption`, `SavedRecordingLanguage`, `SettingsViewModel`
   functions: `loadSavedPreferences`, `setThemeMode`, `setHighContrastEnabled`, `setAudioQuality`, `toggleNoiseSuppression`, `setSpeechLanguageLocale`, `setSavedRecordingLanguage`, `toggleOnDeviceRecognition`, `setSummaryStyle`, `recalculateStorageUsage`, `setSimulatedCacheSize`, `clearTemporaryCache`, `toggleICloudSync`, `resetToDefaults`, `clampedFontScale`, `calculateContrastRatio`, `notifyRecordingSessionActive`, `loadUserProfile`, `saveUserProfile`
 
-### `MeetMind/ViewModels/LiveRecording/` — 3 files, 27 functions
+### `Manent/ViewModels/LiveRecording/` — 3 files, 27 functions
 
 - **LiveRecordingModels.swift** (129 lines) · types: `LiveTranscriptSegmentItem`, `NoteItem`, `BookmarkItem`, `SpeakerItem`, `PhotoAttachmentItem`, `LiveCaptureItem`, `Kind`, `InterruptionType`, `RecordingMeetingSaving`, `RecordingSaveError`
   functions: `saveRecording`
@@ -852,7 +852,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **LiveRecordingViewModel+Finish.swift** (261 lines)
   functions: `isDurationUnderThreshold`, `requestStop`, `shortRecordingTitle`, `stopSession`, `finishSession`, `retrySave`, `persistStoppedRecording`, `markOwnershipPersistedAndClearJournal`, `canonicalValidationCode`, `syncMetrics`, `requestDiscard`, `cancelDiscard`, `confirmDiscard`
 
-### `MeetMind/ViewModels/MeetingDetail/` — 4 files, 30 functions
+### `Manent/ViewModels/MeetingDetail/` — 4 files, 30 functions
 
 - **MeetingDetailModels.swift** (86 lines) · types: `MeetingDetailTab`, `MeetingDetailAction`, `ExportFormat`, `AICitation`, `AIAnswerResponse`, `EmailDraft`
 - **MeetingDetailViewModel+ExportAndAI.swift** (102 lines)
@@ -862,7 +862,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **MeetingDetailViewModel+Transcript.swift** (49 lines)
   functions: `reassignSpeaker`, `setTranscriptSegments`
 
-### `MeetMind/ViewModels/MeetingSetup/` — 4 files, 34 functions
+### `Manent/ViewModels/MeetingSetup/` — 4 files, 34 functions
 
 - **MeetingSetupModels.swift** (162 lines) · types: `SetupOption`, `MeetingPrepVariant`, `SetupWorkflow`, `MeetingTemplateType`, `AudioImportError`, `MeetingValidationError`, `MeetingTemplate`, `MeetingSetupError`
 - **MeetingSetupViewModel+Participants.swift** (183 lines)
@@ -872,7 +872,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **MeetingSetupViewModel+Preparation.swift** (118 lines)
   functions: `captureDraftBaseline`, `prepareForEditing`, `setFollowsUp`, `setStart`, `effectiveAgendaForSave`, `finalizePreparation`
 
-### `MeetMind/Views/ActionItems/` — 7 files, 21 functions
+### `Manent/Views/ActionItems/` — 7 files, 21 functions
 
 - **ActionCompletionConfirmation.swift** (146 lines) · types: `ActionCompletionRequest`, `ActionCompletionConfirmation`
   functions: `toggle`, `body`, `title`, `message`, `confirm`, `undo`, `showUndo`, `undoBar`, `confirmsActionCompletion`
@@ -889,7 +889,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **TaskAssignmentResponseView.swift** (181 lines) · types: `TaskAssignmentResponseView`, `Step`
   functions: `heading`, `record`
 
-### `MeetMind/Views/ActionItems/Components/` — 3 files, 6 functions
+### `Manent/Views/ActionItems/Components/` — 3 files, 6 functions
 
 - **ActionFormComponents.swift** (317 lines) · types: `ActionFormCard`, `ActionDuePill`, `ActionDuePopover`, `ActionOwnerMenu`, `ActionMeetingMenu`, `ActionDraftForm`, `ActionSectionLabel`, `ActionNotesCard`
   functions: `display`, `addPerson`
@@ -898,14 +898,14 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **ActionsWeekSummary.swift** (159 lines) · types: `ActionTimeBucket`, `ActionWeekSummary`, `ActionsWeekSummaryCard`, `ProfileToolbarButton`
   functions: `make`, `add`
 
-### `MeetMind/Views/Detail/` — 2 files, 13 functions
+### `Manent/Views/Detail/` — 2 files, 13 functions
 
 - **MeetingDetailContainerView.swift** (97 lines) · types: `MeetingDetailContainerView`
   functions: `loadReviewState`, `destination`
 - **MeetingDetailView.swift** (627 lines) · types: `MeetingDetailView`, `TranscriptRoute`, `ReprocessMinutesFeedback`
   functions: `sharedPeopleCount`, `correctedText`, `openTranscript`, `reprocessMinutes`, `requestShare`, `shareFromFormalMinutes`, `startExternalShare`, `momDocument`, `beginFollowUp`, `keepMinutesPrivate`, `body`
 
-### `MeetMind/Views/Detail/Components/` — 4 files, 1 functions
+### `Manent/Views/Detail/Components/` — 4 files, 1 functions
 
 - **ActionItemEditModal.swift** (100 lines) · types: `ActionItemEditModal`
 - **MeetingDetailSheetsModifier.swift** (58 lines) · types: `MeetingDetailSheetsModifier`
@@ -913,7 +913,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **MeetingExportSheet.swift** (84 lines) · types: `MeetingExportSheet`
 - **SpeakerReassignSheet.swift** (57 lines) · types: `SpeakerReassignSheet`
 
-### `MeetMind/Views/Detail/MoM/` — 7 files, 37 functions
+### `Manent/Views/Detail/MoM/` — 7 files, 37 functions
 
 - **MoMComponents.swift** (220 lines) · types: `MoMSectionTitle`, `MoMCaption`, `MoMCard`, `MoMStatusPill`, `MoMAvatar`, `MoMPersonRowView`, `MoMOutcomeBox`, `MoMTopicCard`, `MoMActionTable`
 - **MoMDocumentScreen.swift** (563 lines) · types: `MoMDocumentScreen`
@@ -928,7 +928,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **MoMVersionViews.swift** (169 lines) · types: `MoMVersionHistoryScreen`, `MoMSignedVersionScreen`, `MoMVersionCompareScreen`
   functions: `versionRow`
 
-### `MeetMind/Views/Detail/People/` — 11 files, 38 functions
+### `Manent/Views/Detail/People/` — 11 files, 38 functions
 
 - **MeetingAddPersonSheet.swift** (181 lines) · types: `MeetingAddPersonSheet`, `MeetingPersonForm`
   functions: `candidateRow`, `detail`, `add`, `save`
@@ -952,14 +952,14 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **VoiceSamplePlayer.swift** (73 lines) · types: `VoiceSamplePlayer`
   functions: `isPlaying`, `toggle`, `stop`, `preparedPlayer`, `watchEnd`
 
-### `MeetMind/Views/Detail/Prepare/` — 2 files, 32 functions
+### `Manent/Views/Detail/Prepare/` — 2 files, 32 functions
 
 - **PrepareMeetingSupport.swift** (132 lines) · types: `PrepareMeetingFormat`, `PrepareGlassIcon`, `PrepareSectionHeader`, `PrepareAvatarStack`
   functions: `subtitle`, `dayText`, `timeRange`, `agendaItems`, `due`, `peopleSummary`
 - **ScheduledMeetingDetailView.swift** (673 lines) · types: `ScheduledMeetingDetailView`, `PageNotice`
   functions: `content`, `page`, `pageWithSheets`, `header`, `moreMenu`, `titleBlock`, `repeatPill`, `importantPill`, `followUpPill`, `agendaSection`, `openActions`, `openFromLastTimeSection`, `openActionRow`, `toggle`, `peopleSection`, `checkLabel`, `dismissKeyboard`, `loadDraftIfNeeded`, `apply`, `leave`, `autosaveOnLeave`, `startRecording`, `addToCalendar`, `openInCalendar`, `duplicate`, `deleteMeeting`
 
-### `MeetMind/Views/Detail/Record/` — 14 files, 78 functions
+### `Manent/Views/Detail/Record/` — 14 files, 78 functions
 
 - **EditSavedMinutesSheet.swift** (185 lines) · types: `EditSavedMinutesSheet`, `EditableDecision`
   functions: `personRow`, `decisionField`, `decider`, `save`
@@ -989,7 +989,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **SuggestedActionCard.swift** (115 lines) · types: `SuggestedActionCard`
   functions: `pending`, `accept`, `discard`
 
-### `MeetMind/Views/Detail/Share/` — 10 files, 46 functions
+### `Manent/Views/Detail/Share/` — 10 files, 46 functions
 
 - **MinutesApprovalView.swift** (205 lines) · types: `MinutesApprovalView`
   functions: `submit`, `recordSent`
@@ -1012,7 +1012,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **SharedMinutesViews.swift** (165 lines) · types: `OpenSharedMinutesView`, `SharedMinutesView`, `Block`
   functions: `field`, `menuTitle`
 
-### `MeetMind/Views/Detail/Transcript/` — 7 files, 50 functions
+### `Manent/Views/Detail/Transcript/` — 7 files, 50 functions
 
 - **MeetingTranscriptScreen.swift** (579 lines) · types: `MeetingTranscriptScreen`, `TranscriptRevision`, `TranscriptCardView`
   functions: `circleButton`, `toggleSearch`, `transcriptList`, `cardRow`, `isUnclear`, `unclearBanner`, `emptyState`, `rebuildCards`, `refreshProcessing`, `configureAudio`, `loadAudio`, `speaker`, `availableSpeakers`, `correction`, `saveEdits`, `reassign`, `persist`
@@ -1028,7 +1028,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **TranscriptSearch.swift** (38 lines) · types: `TranscriptSearch`
   functions: `isActive`, `matches`, `matchingLineCount`, `highlighted`
 
-### `MeetMind/Views/Diagnostics/` — 4 files, 31 functions
+### `Manent/Views/Diagnostics/` — 4 files, 31 functions
 
 - **EvaluationRunView.swift** (39 lines) · types: `EvaluationRunView`
   functions: `start`
@@ -1038,7 +1038,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
   functions: `recordingKey`, `selectRecording`, `replayResult`, `compareCaptionEngines`, `runNemotronReplay`, `replayNemotron`, `runAppleReplay`, `replayApple`, `measureReplay`, `refresh`, `begin`, `install`, `run`, `evidence`, `time`, `compare`, `words`
 - **OfflinePipelineSmokeView.swift** (117 lines) · types: `OfflinePipelineSmokeView`
 
-### `MeetMind/Views/Home/` — 4 files, 17 functions
+### `Manent/Views/Home/` — 4 files, 17 functions
 
 - **AllMeetingsView.swift** (125 lines) · types: `AllMeetingsView`, `Scope`
   functions: `filtered`, `row`, `detail`
@@ -1049,7 +1049,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **RecentMeetingPresenter.swift** (109 lines) · types: `RecentMeetingTone`, `RecentMeetingLine`, `RecentMeetingPresenter`, `StatusPart`
   functions: `title`, `line`, `durationText`, `statusPart`, `processingPart`, `completedPart`
 
-### `MeetMind/Views/MinutesStudio/` — 5 files, 19 functions
+### `Manent/Views/MinutesStudio/` — 5 files, 19 functions
 
 - **MinutesAttendanceViews.swift** (124 lines) · types: `MinutesAttendanceView`, `MinutesAttendanceStatusView`, `MinutesContentsView`
 - **MinutesDocumentPreviewView.swift** (143 lines) · types: `MinutesDocumentCardView`, `MinutesDocumentPreviewView`, `RenderKey`
@@ -1060,7 +1060,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **MinutesStudioView.swift** (138 lines) · types: `MinutesStudioRoute`, `MinutesStudioView`, `MinutesValueRow`, `MinutesChoiceRow`
   functions: `destination`
 
-### `MeetMind/Views/Navigation/` — 4 files, 5 functions
+### `Manent/Views/Navigation/` — 4 files, 5 functions
 
 - **MainTabView.swift** (84 lines) · types: `MainTabView`
   functions: `destinationView`
@@ -1070,7 +1070,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **RootView.swift** (181 lines) · types: `RootView`
   functions: `recoveredMessage`, `openRecovered`, `sheetDestination`
 
-### `MeetMind/Views/Onboarding/` — 5 files, 3 functions
+### `Manent/Views/Onboarding/` — 5 files, 3 functions
 
 - **OnboardingContainerView.swift** (77 lines) · types: `OnboardingContainerView`
 - **OnboardingWelcomeView.swift** (154 lines) · types: `OnboardingWelcomeView`
@@ -1080,7 +1080,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **ProfileSetupView.swift** (94 lines) · types: `ProfileSetupView`
 - **WelcomeAndSignInView.swift** (63 lines) · types: `WelcomeAndSignInView`
 
-### `MeetMind/Views/Onboarding/Components/` — 5 files, 0 functions
+### `Manent/Views/Onboarding/Components/` — 5 files, 0 functions
 
 - **CarouselIndicatorView.swift** (27 lines) · types: `CarouselIndicatorView`
 - **ColorPresetChip.swift** (36 lines) · types: `ColorPresetChip`
@@ -1088,7 +1088,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **PermissionRowView.swift** (93 lines) · types: `PermissionRowView`
 - **PrivacyGuaranteeCard.swift** (29 lines) · types: `PrivacyGuaranteeCard`
 
-### `MeetMind/Views/Recording/` — 15 files, 63 functions
+### `Manent/Views/Recording/` — 15 files, 63 functions
 
 - **LiveCapturesPanel.swift** (252 lines) · types: `LiveCapturesPanel`, `LiveCaptureTime`, `LiveCaptureImageLoader`, `LiveCaptureThumbnail`, `LiveCapturePhotoViewer`
   functions: `photoTile`, `noteRow`, `beginEditing`, `format`, `load`
@@ -1118,7 +1118,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **WaveformBarView.swift** (39 lines) · types: `WaveformBarView`
 - **WaveformVisualizerView.swift** (48 lines) · types: `WaveformVisualizerView`
 
-### `MeetMind/Views/Recording/Processing/` — 3 files, 21 functions
+### `Manent/Views/Recording/Processing/` — 3 files, 21 functions
 
 - **MeetingProcessingView+Actions.swift** (263 lines)
   functions: `formattedBytes`, `recoveryButton`, `saveMeetingTitle`, `queueAnalysis`, `startAutomaticallyIfEligible`, `requestDownload`, `isNetworkInterruption`, `refreshStorageCapacity`, `start`, `runAnalysis`, `downloadMissingModels`, `reportRunFailure`
@@ -1127,17 +1127,17 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **MeetingSeriesMenu.swift** (58 lines) · types: `MeetingSeriesMenu`
   functions: `saveSeries`
 
-### `MeetMind/Views/Search/` — 1 files, 4 functions
+### `Manent/Views/Search/` — 1 files, 4 functions
 
 - **SearchConsoleView.swift** (201 lines) · types: `SearchConsoleView`
   functions: `takePendingQuery`, `domainSuggestionRow`, `suggestionRow`, `suggestionLabel`
 
-### `MeetMind/Views/Search/Components/` — 1 files, 6 functions
+### `Manent/Views/Search/Components/` — 1 files, 6 functions
 
 - **SearchResultSectionsView.swift** (141 lines) · types: `SearchPresentedScopeBar`, `SearchResultSectionsView`
   functions: `card`, `rowChrome`, `meetingRow`, `transcriptRow`, `actionRow`, `clock`
 
-### `MeetMind/Views/Settings/` — 19 files, 66 functions
+### `Manent/Views/Settings/` — 19 files, 66 functions
 
 - **AboutAndLicensesView.swift** (90 lines) · types: `AboutAndLicensesView`, `Component`
 - **ContactsDirectoryView.swift** (174 lines) · types: `ContactsDirectoryView`, `ContactDraft`, `ContactEditSheet`
@@ -1173,14 +1173,14 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **VoicesSettingsView.swift** (150 lines) · types: `RememberVoicesSheet`, `VoicesSettingsView`
   functions: `point`, `forget`, `forgetAll`
 
-### `MeetMind/Views/Settings/Components/` — 4 files, 0 functions
+### `Manent/Views/Settings/Components/` — 4 files, 0 functions
 
 - **SettingsAboutAndDiagnosticsSection.swift** (49 lines) · types: `SettingsAboutAndDiagnosticsSection`
 - **SettingsSpeechAndAISection.swift** (49 lines) · types: `SettingsSpeechAndAISection`
 - **SettingsStorageAndCacheSection.swift** (39 lines) · types: `SettingsStorageAndCacheSection`
 - **SettingsThemeAndAppearanceSection.swift** (39 lines) · types: `SettingsThemeAndAppearanceSection`
 
-### `MeetMind/Views/Setup/` — 11 files, 43 functions
+### `Manent/Views/Setup/` — 11 files, 43 functions
 
 - **AddPeopleSheet.swift** (223 lines) · types: `AddPeopleSheet`, `NewPersonSheet`
   functions: `contactRow`, `selectedParticipant`, `isSelected`, `toggle`, `field`, `create`
@@ -1202,7 +1202,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-17: 406 Swift 
 - **ScheduleMeetingView.swift** (433 lines) · types: `ScheduleMeetingView`
   functions: `openActionRow`, `rowLabel`, `dismissKeyboard`, `prepare`, `requestClose`, `save`, `finishAfterSave`
 
-### `MeetMind/Views/Vidur/` — 10 files, 50 functions
+### `Manent/Views/Vidur/` — 10 files, 50 functions
 
 - **AskAIAssistantSheet+Asking.swift** (288 lines)
   functions: `submit`, `appendNote`, `run`, `pendingBinding`, `confirmPending`, `cancelPending`, `openRecorder`, `open`, `send`, `apply`, `settlePendingItems`, `conversationHistory`, `widerScopes`, `otherMeetingFacts`, `sourceMeetings`

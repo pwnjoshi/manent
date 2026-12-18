@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 device_id="$1"
-app_path="build/DerivedData/Build/Products/Debug-iphonesimulator/MeetMind.app"
-bundle_id="com.meetmind.app"
+app_path="build/DerivedData/Build/Products/Debug-iphonesimulator/Manent.app"
+bundle_id="com.manent.app"
 # simctl can stall if the simulator service stops responding after XCTest.
 # Bound every operation so CI reports the failing command instead of hanging.
 simctl() {
@@ -18,21 +18,21 @@ simctl uninstall "$device_id" "$bundle_id" 2>/dev/null || true
 simctl install "$device_id" "$app_path"
 collect_diagnostics() {
     local name="$1"
-    simctl spawn "$device_id" log show --last 3m --predicate 'process == "MeetMind"' > "build/smoke/$name.log" 2>&1 || true
-    find "$HOME/Library/Logs/DiagnosticReports" -name 'MeetMind*.ips' -mmin -5 -exec cp {} build/smoke/ \; || true
+    simctl spawn "$device_id" log show --last 3m --predicate 'process == "Manent"' > "build/smoke/$name.log" 2>&1 || true
+    find "$HOME/Library/Logs/DiagnosticReports" -name 'Manent*.ips' -mmin -5 -exec cp {} build/smoke/ \; || true
 }
 launch_and_check() {
     local completed="$1"
     local screenshot="$2"
     simctl terminate "$device_id" "$bundle_id" 2>/dev/null || true
     local output
-    output=$(simctl launch "$device_id" "$bundle_id" -MeetMind_IsOnboardingCompleted "$completed")
+    output=$(simctl launch "$device_id" "$bundle_id" -Manent_IsOnboardingCompleted "$completed")
     echo "$output"
     local process_id="${output##*: }"
     sleep 5
     if ! kill -0 "$process_id" 2>/dev/null; then
-        simctl spawn "$device_id" log show --last 1m --predicate 'process == "MeetMind"' > build/smoke/failed-launch.log 2>&1 || true
-        echo "MeetMind terminated unexpectedly on launch"
+        simctl spawn "$device_id" log show --last 1m --predicate 'process == "Manent"' > build/smoke/failed-launch.log 2>&1 || true
+        echo "Manent terminated unexpectedly on launch"
         return 1
     fi
     if ! simctl io "$device_id" screenshot "build/smoke/$screenshot.png"; then
@@ -58,8 +58,8 @@ for screen in profile-long recording-active recording-paused recording-finish me
     recording_pid="${recording_output##*: }"
     sleep 3
     if ! kill -0 "$recording_pid"; then
-        simctl spawn "$device_id" log show --last 1m --predicate 'process == "MeetMind"' > "build/smoke/$screen-failure.log" 2>&1 || true
-        find "$HOME/Library/Logs/DiagnosticReports" -name 'MeetMind*.ips' -mmin -5 -exec cp {} build/smoke/ \; || true
+        simctl spawn "$device_id" log show --last 1m --predicate 'process == "Manent"' > "build/smoke/$screen-failure.log" 2>&1 || true
+        find "$HOME/Library/Logs/DiagnosticReports" -name 'Manent*.ips' -mmin -5 -exec cp {} build/smoke/ \; || true
         exit 1
     fi
     simctl io "$device_id" screenshot "build/smoke/$screen.png"
@@ -69,8 +69,8 @@ minutes_sent_output=$(simctl launch "$device_id" "$bundle_id" "--ui-minutes-sent
 minutes_sent_pid="${minutes_sent_output##*: }"
 sleep 4
 if ! kill -0 "$minutes_sent_pid"; then
-    simctl spawn "$device_id" log show --last 1m --predicate 'process == "MeetMind"' > "build/smoke/minutes-sent-failure.log" 2>&1 || true
-    find "$HOME/Library/Logs/DiagnosticReports" -name 'MeetMind*.ips' -mmin -5 -exec cp {} build/smoke/ \; || true
+    simctl spawn "$device_id" log show --last 1m --predicate 'process == "Manent"' > "build/smoke/minutes-sent-failure.log" 2>&1 || true
+    find "$HOME/Library/Logs/DiagnosticReports" -name 'Manent*.ips' -mmin -5 -exec cp {} build/smoke/ \; || true
     exit 1
 fi
 simctl io "$device_id" screenshot build/smoke/minutes-sent.png

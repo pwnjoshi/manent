@@ -17,7 +17,7 @@ on:
 
 jobs:
   build:
-    name: Build MeetMind iOS IPA
+    name: Build Manent iOS IPA
     runs-on: macos-latest
     timeout-minutes: 60
 
@@ -60,7 +60,7 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -showsdks
-          xcodebuild -list -project MeetMind.xcodeproj
+          xcodebuild -list -project Manent.xcodeproj
 
       - name: Create public synthetic audio for device smoke tests
         run: say -o OfflineEngineKit/Sources/OfflineEngineKit/Resources/synthetic-smoke.aiff 'Rahul will send the estimate tomorrow. We have not decided to change the design.'
@@ -75,14 +75,14 @@ jobs:
             sed -E 's#^.*/(OfflineEngineKit/[^:]+):([0-9]+):([0-9]+)?:? ?error: (.*)$#::error file=\1,line=\2::\4#' || true
           exit 1
 
-      - name: Build MeetMind iOS App
+      - name: Build Manent iOS App
         run: |
           mkdir -p build
           build_app() {
             set -o pipefail
             xcodebuild build \
-              -project MeetMind.xcodeproj \
-              -scheme MeetMind \
+              -project Manent.xcodeproj \
+              -scheme Manent \
               -configuration Release \
               -destination 'generic/platform=iOS' \
               -derivedDataPath ./build/DerivedData \
@@ -90,7 +90,7 @@ jobs:
               CODE_SIGNING_REQUIRED=NO \
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGN_STYLE="Manual" \
-              SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) MEETMIND_DIAGNOSTICS' "$@" 2>&1 | tee build/xcodebuild-app.log
+              SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) MANENT_DIAGNOSTICS' "$@" 2>&1 | tee build/xcodebuild-app.log
           }
           dump_crashes() {
             for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | grep -Ei 'SWBBuildService|XCBBuildService|swift' | head -3); do
@@ -100,25 +100,25 @@ jobs:
           if build_app; then exit 0; fi
           dump_crashes
           if grep -q "build system has crashed" build/xcodebuild-app.log; then
-            echo "::group::standalone driver planning for MeetMind"
-            DRIVER_CMD=$(grep -m1 -E 'builtin-SwiftDriver -- .*-module-name MeetMind ' build/xcodebuild-app.log | sed 's/.*builtin-SwiftDriver -- //')
+            echo "::group::standalone driver planning for Manent"
+            DRIVER_CMD=$(grep -m1 -E 'builtin-SwiftDriver -- .*-module-name Manent ' build/xcodebuild-app.log | sed 's/.*builtin-SwiftDriver -- //')
             echo "${DRIVER_CMD:0:3000}"
             (eval "$DRIVER_CMD -driver-print-jobs" 2>&1 | tail -c 20000) || true
             echo "::endgroup::"
             echo "Build system crashed; retrying once with explicit modules disabled"
-            rm -rf build/DerivedData/Build/Intermediates.noindex/MeetMind.build \
-                   build/DerivedData/Build/Products/Release-iphoneos/MeetMind.app
+            rm -rf build/DerivedData/Build/Intermediates.noindex/Manent.build \
+                   build/DerivedData/Build/Products/Release-iphoneos/Manent.app
             if build_app SWIFT_ENABLE_EXPLICIT_MODULES=NO; then exit 0; fi
             dump_crashes
           fi
           # Surface compiler errors as annotations so they are readable from the run summary.
           grep -E '^/.*:[0-9]+:[0-9]+: error: ' build/xcodebuild-app.log | sort -u | head -30 |
-            sed -E 's#^.*/(MeetMind/[^:]+|MeetMindTests/[^:]+):([0-9]+):([0-9]+): error: (.*)$#::error file=\1,line=\2,col=\3::\4#' || true
+            sed -E 's#^.*/(Manent/[^:]+|ManentTests/[^:]+):([0-9]+):([0-9]+): error: (.*)$#::error file=\1,line=\2,col=\3::\4#' || true
           exit 1
 
       - name: Validate compiled app privacy keys
         run: |
-          APP_PLIST=build/DerivedData/Build/Products/Release-iphoneos/MeetMind.app/Info.plist
+          APP_PLIST=build/DerivedData/Build/Products/Release-iphoneos/Manent.app/Info.plist
           SOURCE_COMMIT=$(git rev-parse HEAD)
           /usr/libexec/PlistBuddy -c "Set :ManentBuildCommit $SOURCE_COMMIT" "$APP_PLIST" 2>/dev/null ||
             /usr/libexec/PlistBuddy -c "Add :ManentBuildCommit string $SOURCE_COMMIT" "$APP_PLIST"
@@ -127,17 +127,17 @@ jobs:
       - name: Package into IPA
         run: |
           mkdir -p ./build/Payload
-          APP_PATH=./build/DerivedData/Build/Products/Release-iphoneos/MeetMind.app
+          APP_PATH=./build/DerivedData/Build/Products/Release-iphoneos/Manent.app
           if [ ! -d "$APP_PATH" ]; then
-            echo "Error: MeetMind.app was not built!"
+            echo "Error: Manent.app was not built!"
             find ./build/DerivedData -maxdepth 5
             exit 1
           fi
           echo "Found compiled app at: $APP_PATH"
           cp -r "$APP_PATH" ./build/Payload/
           cd ./build
-          zip -r MeetMind.ipa Payload
-          ls -lh MeetMind.ipa
+          zip -r Manent.ipa Payload
+          ls -lh Manent.ipa
 
       - name: Run Swift XCTest suite
         timeout-minutes: 22
@@ -146,8 +146,8 @@ jobs:
           echo "DEVICE_ID=$DEVICE_ID" >> "$GITHUB_ENV"
           set -o pipefail
           if xcodebuild test \
-            -project MeetMind.xcodeproj \
-            -scheme MeetMind \
+            -project Manent.xcodeproj \
+            -scheme Manent \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             -derivedDataPath ./build/DerivedData \
             -resultBundlePath build/TestResults.xcresult \
@@ -158,7 +158,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/xcodebuild-test.log; then exit 0; fi
           # Surface failing tests and compiler errors as annotations so they are readable from the run summary.
           grep -E ': error: ' build/xcodebuild-test.log | sort -u | head -30 |
-            sed -E 's#^.*/(MeetMind/[^:]+|MeetMindTests/[^:]+):([0-9]+):([0-9]+)?:? ?error: (.*)$#::error file=\1,line=\2::\4#' || true
+            sed -E 's#^.*/(Manent/[^:]+|ManentTests/[^:]+):([0-9]+):([0-9]+)?:? ?error: (.*)$#::error file=\1,line=\2::\4#' || true
           exit 1
 
       - name: Smoke test onboarding and repeated main-tab launches
@@ -169,15 +169,15 @@ jobs:
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: MeetMind-iOS-Unsigned-Requires-Resigning
-          path: ./build/MeetMind.ipa
+          name: Manent-iOS-Unsigned-Requires-Resigning
+          path: ./build/Manent.ipa
           retention-days: 14
 
       - name: Upload release crash symbols
         uses: actions/upload-artifact@v6
         with:
-          name: MeetMind-Release-Symbols
-          path: build/DerivedData/Build/Products/Release-iphoneos/MeetMind.app.dSYM
+          name: Manent-Release-Symbols
+          path: build/DerivedData/Build/Products/Release-iphoneos/Manent.app.dSYM
           if-no-files-found: error
           retention-days: 14
 
@@ -185,7 +185,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: MeetMind-Launch-Smoke
+          name: Manent-Launch-Smoke
           path: build/smoke
           if-no-files-found: ignore
 
@@ -193,7 +193,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: MeetMind-TestResults
+          name: Manent-TestResults
           path: build/TestResults.xcresult
           if-no-files-found: ignore
 

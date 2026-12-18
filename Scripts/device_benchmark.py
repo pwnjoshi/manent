@@ -1,8 +1,8 @@
-"""Control MeetMind's isolated benchmark lab over USB; never pull meeting content.
+"""Control Manent's isolated benchmark lab over USB; never pull meeting content.
 
 Requires the ignored build/device-tools virtualenv with pymobiledevice3 installed.
 Run this script with that virtualenv's Python. --status is read-only. --run restarts
-MeetMind in the lab, downloads the selected public model if necessary, and runs a
+Manent in the lab, downloads the selected public model if necessary, and runs a
 synthetic smoke fixture. It does not establish real-meeting quality.
 """
 import argparse
@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 
-BUNDLE = "com.meetmind.app.JK2M3K5ACG"
+BUNDLE = "com.manent.app.JK2M3K5ACG"
 MODELS = ["whisper-small", "whisper-large", "diarization", "qwen-1.7b"]
 
 
@@ -34,10 +34,10 @@ def status():
                                     "transport": d.get("ConnectionType")} for d in devices]}, indent=2), flush=True)
     apps = query("apps", "query", BUNDLE)
     app = apps.get(BUNDLE, {})
-    print(json.dumps({"MeetMind": {"version": app.get("CFBundleShortVersionString"),
+    print(json.dumps({"Manent": {"version": app.get("CFBundleShortVersionString"),
                                   "build": app.get("CFBundleVersion")}}, indent=2), flush=True)
     metrics = query("developer", "dvt", "sysmon", "process", "single", "--userspace",
-                    "--filter", "name=MeetMind", "--key", "pid", "--key", "physFootprint", "--key", "memResidentSize")
+                    "--filter", "name=Manent", "--key", "pid", "--key", "physFootprint", "--key", "memResidentSize")
     print(json.dumps({"process_snapshots": metrics}, indent=2), flush=True)
 
 
@@ -57,10 +57,10 @@ def storage_check(timeout):
     watch(f"{BUNDLE} --diagnose-storage", timeout, storage=True)
     time.sleep(5)
     snapshots = query("developer", "dvt", "sysmon", "process", "single", "--userspace",
-                      "--filter", "name=MeetMind", "--key", "pid", "--key", "physFootprint")
+                      "--filter", "name=Manent", "--key", "pid", "--key", "physFootprint")
     if not snapshots:
-        raise RuntimeError("MeetMind exited after opening its production store.")
-    print("Production store opened; MeetMind remained running after 5 seconds.", flush=True)
+        raise RuntimeError("Manent exited after opening its production store.")
+    print("Production store opened; Manent remained running after 5 seconds.", flush=True)
 
 
 def pipeline_check(timeout):
@@ -73,7 +73,7 @@ def pipeline_check(timeout):
 def hindi_check(timeout):
     """Speak the scripted Naina/Parth Hindi dialogue on the device and run the real pipeline on it.
 
-    Prints every MEETMIND_HINDI line (transcript, tasks, decisions, open issues, agenda, summary and
+    Prints every MANENT_HINDI line (transcript, tasks, decisions, open issues, agenda, summary and
     PASS/FAIL checks). The dialogue is public synthetic text, so printing its derived content is safe.
     """
     app = query("apps", "query", BUNDLE).get(BUNDLE, {})
@@ -83,9 +83,9 @@ def hindi_check(timeout):
 
 
 def watch(args, timeout, storage=False, pipeline=False, hindi=False):
-    marker = "MEETMIND_STORAGE_READY " if storage else ("MEETMIND_PIPELINE " if pipeline else "MEETMIND_BENCHMARK ")
+    marker = "MANENT_STORAGE_READY " if storage else ("MANENT_PIPELINE " if pipeline else "MANENT_BENCHMARK ")
     if hindi:
-        marker = "MEETMIND_HINDI "
+        marker = "MANENT_HINDI "
     process = subprocess.Popen(command("developer", "dvt", "launch", args, "--userspace", "--stream"),
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                text=True, encoding="utf-8", errors="replace", bufsize=1)
@@ -109,28 +109,28 @@ def watch(args, timeout, storage=False, pipeline=False, hindi=False):
                 raise RuntimeError("Device stream ended before a benchmark result. Inspect the on-device status.")
             print(line, flush=True)
             if storage:
-                if line.split()[:2] == ["MEETMIND_STORAGE_READY", "true"]:
+                if line.split()[:2] == ["MANENT_STORAGE_READY", "true"]:
                     return
                 raise RuntimeError("The production meeting store did not open. Inspect the recovery message on the iPhone.")
             if hindi:
-                if "MEETMIND_HINDI completed " in line:
+                if "MANENT_HINDI completed " in line:
                     if "result=PASS" in line:
                         return
-                    raise RuntimeError("Hindi check finished with FAIL; read the MEETMIND_HINDI check lines above.")
-                if "MEETMIND_HINDI failed" in line or "MEETMIND_HINDI cancelled" in line:
+                    raise RuntimeError("Hindi check finished with FAIL; read the MANENT_HINDI check lines above.")
+                if "MANENT_HINDI failed" in line or "MANENT_HINDI cancelled" in line:
                     raise RuntimeError("Hindi check did not complete; inspect its status on the iPhone.")
                 continue
             if pipeline:
-                if "MEETMIND_PIPELINE completed " in line:
+                if "MANENT_PIPELINE completed " in line:
                     return
-                if "MEETMIND_PIPELINE failed" in line or "MEETMIND_PIPELINE cancelled" in line:
+                if "MANENT_PIPELINE failed" in line or "MANENT_PIPELINE cancelled" in line:
                     raise RuntimeError("Integrated pipeline check did not complete; inspect its status on the iPhone.")
                 continue
-            if "MEETMIND_BENCHMARK completed " in line:
+            if "MANENT_BENCHMARK completed " in line:
                 return
-            if "MEETMIND_BENCHMARK rejected_memory" in line:
+            if "MANENT_BENCHMARK rejected_memory" in line:
                 raise RuntimeError("Model rejected before allocation by the safe memory budget.")
-            if "MEETMIND_BENCHMARK failed" in line or "MEETMIND_BENCHMARK cancelled" in line:
+            if "MANENT_BENCHMARK failed" in line or "MANENT_BENCHMARK cancelled" in line:
                 raise RuntimeError("Benchmark did not complete; inspect its status on the iPhone.")
         raise RuntimeError("Timed out waiting for the benchmark. The app may still be running on the iPhone.")
     finally:

@@ -108,7 +108,7 @@ Turn ends are the next turn's start. `lang` is a guess from the script and a few
    build\device-tools\Scripts\python.exe Scripts\device_eval.py --golden golden --clean-device
    ```
 
-   It pushes the folders, launches MeetMind with `--offline-evaluation`, and prints `MEETMIND_EVAL` progress lines. Keep MeetMind in the foreground and the screen on until it prints `completed`. A 30-minute meeting takes several minutes. Then it pulls each `result.json` into `build/eval/runs/<commit>/<id>/` and scores them.
+   It pushes the folders, launches Manent with `--offline-evaluation`, and prints `MANENT_EVAL` progress lines. Keep Manent in the foreground and the screen on until it prints `completed`. A 30-minute meeting takes several minutes. Then it pulls each `result.json` into `build/eval/runs/<commit>/<id>/` and scores them.
 5. Read `build/eval/report-<commit>.md`. The machine-readable numbers are in `build/eval/summary-<commit>.json`.
 6. After changing the code, build and install again, rerun step 4, and compare:
 
@@ -151,7 +151,7 @@ It runs the same transcription, speaker separation and minutes code as the app's
 | `Scripts/eval_score.py` | Scorer, report writer, `--compare` |
 | `Scripts/eval_labels_from_transcript.py` | Transcript to labels skeleton |
 | `Scripts/test_eval_score.py` | Scorer tests (run in CI) |
-| `MeetMind/Services/Evaluation/` | On-device runner and hidden launch view |
+| `Manent/Services/Evaluation/` | On-device runner and hidden launch view |
 | `OfflineEngineKit/.../Evaluation/MeetingEvaluation.swift` | Pipeline run, memory sampler, result format |
 | `Scripts/task_eval/summary_eval.py` | Minutes summary pass on a PC with the real model (see below) |
 | `Scripts/task_eval/summary_facts.json` | Invented fact sets for the summary pass |

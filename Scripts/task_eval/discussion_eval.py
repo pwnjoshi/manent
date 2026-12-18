@@ -1,4 +1,4 @@
-"""Score MeetMind's discussion pass on invented transcripts with the real on-device model, on a PC.
+"""Score Manent's discussion pass on invented transcripts with the real on-device model, on a PC.
 
     python -X utf8 Scripts/task_eval/discussion_eval.py --llama-dir <llama.cpp b12491 folder> --model <model.gguf>
 

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Register every Swift file under MeetMind/ and MeetMindTests/ that project.pbxproj does not reference by path.
+"""Register every Swift file under Manent/ and ManentTests/ that project.pbxproj does not reference by path.
 
-App files join the MeetMind group and app Sources phase; test files join the MeetMindTests group and test
+App files join the Manent group and app Sources phase; test files join the ManentTests group and test
 Sources phase. Matching is by SOURCE_ROOT-relative path, so files with the same name in different folders work.
 The check also fails when the project still references a Swift file that was deleted or moved.
 Usage: python Scripts/register_new_sources.py [--check]
 """
 import os, re, sys
 
-PBX = "MeetMind.xcodeproj/project.pbxproj"
+PBX = "Manent.xcodeproj/project.pbxproj"
 TARGETS = {
-    "MeetMind": ("1D0000032CEE000100000001", "1F0000202CEE000100000001"),
-    "MeetMindTests": ("1D0000042CEE000100000001", "1F0000212CEE000100000001"),
+    "Manent": ("1D0000032CEE000100000001", "1F0000202CEE000100000001"),
+    "ManentTests": ("1D0000042CEE000100000001", "1F0000212CEE000100000001"),
 }
 
 

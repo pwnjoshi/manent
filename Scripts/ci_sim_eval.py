@@ -4,11 +4,11 @@
   python3 -X utf8 Scripts/ci_sim_eval.py run --udid U --golden build/eval-golden --commit abc1234
 
 preflight launches the installed app once with `--offline-evaluation --eval-only=__preflight__`,
-which only prints the environment and the state of the three required models (MEETMIND_EVAL env/model
+which only prints the environment and the state of the three required models (MANENT_EVAL env/model
 lines), then fails fast when a model is not "ready" or the simulator reports no available memory.
 
 run copies the golden folders into the app's Documents/Evaluation, launches
-`--offline-evaluation` with stdout going to a file, follows the MEETMIND_EVAL lines until
+`--offline-evaluation` with stdout going to a file, follows the MANENT_EVAL lines until
 `completed`, collects every result.json into build/eval/runs/<commit>/<id>/ and calls
 Scripts/eval_score.py. Exit codes: 0 all meetings scored, 2 some meetings failed, 1 nothing usable.
 It also writes <out>/status.json for the workflow summary.
@@ -28,15 +28,15 @@ sys.path.insert(0, HERE)
 import ci_install_models as models  # noqa: E402
 import eval_score  # noqa: E402
 
-BUNDLE = "com.meetmind.app"
-MARKER = "MEETMIND_EVAL "
+BUNDLE = "com.manent.app"
+MARKER = "MANENT_EVAL "
 PAIR = re.compile(r'(\w+)=("(?:[^"\\]|\\.)*"|\S+)')
 AUDIO_EXTENSIONS = (".wav", ".m4a", ".caf", ".mp3", ".aac", ".mp4")
 REQUIRED_MODELS = ("whisper-large", "diarization", "qwen-1.7b")
 
 
 def parse_line(line):
-    """`MEETMIND_EVAL meeting id=a state=done total_ms=5` -> ("meeting", {"id": "a", ...}); else None."""
+    """`MANENT_EVAL meeting id=a state=done total_ms=5` -> ("meeting", {"id": "a", ...}); else None."""
     if MARKER not in line:
         return None
     rest = line[line.index(MARKER) + len(MARKER):].strip()

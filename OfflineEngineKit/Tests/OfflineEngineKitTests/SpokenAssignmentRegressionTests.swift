@@ -16,12 +16,12 @@ import XCTest
 ///
 /// These are known gaps, so by default each one is wrapped in a non-strict expected failure. CI then stays green
 /// and the IPA still builds, and the test log shows each gap as an "expected failure". Set
-/// MEETMIND_ENFORCE_SPOKEN_ASSIGNMENTS=1 to make them hard failures. Remove the wrapper when a gap is fixed.
+/// MANENT_ENFORCE_SPOKEN_ASSIGNMENTS=1 to make them hard failures. Remove the wrapper when a gap is fixed.
 ///
 /// These tests run the transcript rules alone (no model). Since meeting-analysis-v15, owners come mainly from the
 /// model's two task steps (TaskFindingTests); the rules are a backup, so these gaps are not closed by adding rules.
 final class SpokenAssignmentRegressionTests: XCTestCase {
-    private var enforce: Bool { ProcessInfo.processInfo.environment["MEETMIND_ENFORCE_SPOKEN_ASSIGNMENTS"] == "1" }
+    private var enforce: Bool { ProcessInfo.processInfo.environment["MANENT_ENFORCE_SPOKEN_ASSIGNMENTS"] == "1" }
 
     private func knownGap(_ reason: String, _ body: () throws -> Void) rethrows {
         guard !enforce else { return try body() }

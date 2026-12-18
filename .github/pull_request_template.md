@@ -5,7 +5,7 @@
 ## How it was tested
 
 - [ ] Unit or integration tests added or updated
-- [ ] CI is green (Build MeetMind iOS IPA)
+- [ ] CI is green (Build Manent iOS IPA)
 - [ ] Checked on a physical iPhone (needed for recording, model or performance changes)
 
 ## Checklist

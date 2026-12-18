@@ -1,4 +1,4 @@
-"""Score MeetMind's two task steps on synthetic meetings with the real on-device model, on a PC.
+"""Score Manent's two task steps on synthetic meetings with the real on-device model, on a PC.
 
     python Scripts/task_eval/task_steps_eval.py --llama-dir <llama.cpp b12491 folder> --model <model.gguf> [--merge]
 

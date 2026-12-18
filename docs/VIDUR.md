@@ -28,7 +28,7 @@ question
 ```
 
 Code: `OfflineEngineKit/Sources/OfflineEngineKit/Vidur/Rag/` (pure Swift, unit tested without a model) and
-`MeetMind/Services/Vidur/VidurTieredAnswerService.swift` (orchestration).
+`Manent/Services/Vidur/VidurTieredAnswerService.swift` (orchestration).
 
 ### 1. Index (`VidurRagIndex`)
 
@@ -210,7 +210,7 @@ These are calculated from the measured per-token speeds, not measured end to end
   "how did it go" gets 3 to 4. The prompt also tells the model to resolve "it" and "that" from the earlier chat.
 * Honest misses: VidurFallback.notFound keeps the not-found sentence and adds up to two questions to try, in English or Hinglish.
 * Latency: every answer writes one content-free line, Vidur answer tier=generated first_token_ms=3120 total_ms=5480
-  (OSLog subsystem com.meetmind.app, category Vidur). Filter Console for "Vidur answer" on a connected device.
+  (OSLog subsystem com.manent.app, category Vidur). Filter Console for "Vidur answer" on a connected device.
   irst_token_ms is the first visible text, including a quick answer shown before the model starts.
 * Tests: VidurExperienceTests (greeting, insight, suggestions, length rule, follow-up resolution, fallback wording, rows, log line).
 
@@ -235,4 +235,4 @@ prefix is stripped (`VidurAddressPrefix`).
 * `VidurRagEvaluationTests`: 25 question to expected-record cases, recall at 6 of at least 85 percent.
 * `VidurQuickAnswererTests` and the 42 `VidurEvaluationFixtures` cases are unchanged.
 * `VidurRealConversationTests`: the real iPhone conversation (scheduled meeting, two noisy `Quick meeting` recordings, typos, owners, speaker labels, wording).
-* `MeetMindTests/Vidur/VidurTieredAnswerTests`: rewording, rejection of a rewrite, open-ended routing, transcript matches go to the model, scope widening for a scheduled meeting.
+* `ManentTests/Vidur/VidurTieredAnswerTests`: rewording, rejection of a rewrite, open-ended routing, transcript matches go to the model, scope widening for a scheduled meeting.

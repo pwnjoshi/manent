@@ -4,7 +4,7 @@
 
 | Suite | Location | Runs on |
 |---|---|---|
-| App unit and integration tests | `MeetMindTests` (XCTest) | iOS Simulator, in CI and Xcode |
+| App unit and integration tests | `ManentTests` (XCTest) | iOS Simulator, in CI and Xcode |
 | Engine tests | `OfflineEngineKit/Tests` | `swift test` in CI, or Xcode |
 | Launch smoke test | CI step "Smoke test onboarding and repeated main-tab launches" | iOS Simulator |
 | Structure checks | `Scripts/verify_project.py`, `Scripts/validate_ipa.py` | any OS with Python 3 |
@@ -22,7 +22,7 @@ Requirements: macOS with Xcode 26 (Swift 6.2 toolchain).
 
 ```sh
 bash Scripts/prepare_llama.sh          # once: checksummed llama.cpp runtime
-xcodebuild test -project MeetMind.xcodeproj -scheme MeetMind \
+xcodebuild test -project Manent.xcodeproj -scheme Manent \
   -destination 'platform=iOS Simulator,name=iPhone 15' \
   -resultBundlePath build/TestResults.xcresult
 ```
@@ -33,8 +33,8 @@ Cross-platform checks:
 
 ```sh
 python -X utf8 Scripts/verify_project.py
-python Scripts/validate_ipa.py MeetMind/Resources/Info.plist
-python Scripts/validate_ipa.py path/to/MeetMind.ipa
+python Scripts/validate_ipa.py Manent/Resources/Info.plist
+python Scripts/validate_ipa.py path/to/Manent.ipa
 ```
 
 These check the source tree, project file and bundled declarations. They do not run the app.
@@ -55,11 +55,11 @@ wording.
 
 ## Testing a real meeting on a connected iPhone without tapping
 
-Development builds (Debug, or the CI IPA built with `MEETMIND_DIAGNOSTICS`) can open, and optionally reprocess, a
+Development builds (Debug, or the CI IPA built with `MANENT_DIAGNOSTICS`) can open, and optionally reprocess, a
 meeting by title when launched from a PC. The App Store build ignores this.
 
 ```
-build/device-tools/Scripts/python.exe -m pymobiledevice3 developer dvt launch com.meetmind.app.<team> \
+build/device-tools/Scripts/python.exe -m pymobiledevice3 developer dvt launch com.manent.app.<team> \
     --env "MANENT_DIAG_MEETING=<part of the title>" --env MANENT_DIAG_REPROCESS=1
 ```
 

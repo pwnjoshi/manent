@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes to MeetMind. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Notable changes to Manent. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased] — 1.0.0 (build 22)
 

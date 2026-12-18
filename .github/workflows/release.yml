@@ -25,8 +25,8 @@ on:
         default: true
 
 env:
-  BUNDLE_ID: com.meetmind.app
-  SCHEME: MeetMind
+  BUNDLE_ID: com.manent.app
+  SCHEME: Manent
   SOURCE_SHA: ${{ github.sha }}
   UPLOAD_REQUESTED: ${{ inputs.upload }}
 
@@ -101,7 +101,7 @@ jobs:
           mkdir -p build
           python3 -X utf8 Scripts/verify_project.py
           python3 -X utf8 Scripts/register_new_sources.py --check
-          python3 -X utf8 Scripts/validate_ipa.py MeetMind/Resources/Info.plist
+          python3 -X utf8 Scripts/validate_ipa.py Manent/Resources/Info.plist
           git diff --check
 
       - name: Run all Python tests
@@ -139,7 +139,7 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -showsdks
-          xcodebuild -list -project MeetMind.xcodeproj
+          xcodebuild -list -project Manent.xcodeproj
 
       - name: Create public synthetic audio resource
         run: say -o OfflineEngineKit/Sources/OfflineEngineKit/Resources/synthetic-smoke.aiff 'Rahul will send the estimate tomorrow. We have not decided to change the design.'
@@ -166,7 +166,7 @@ jobs:
           set -uo pipefail
           rm -rf build/TestResults.xcresult
           xcodebuild test \
-            -project MeetMind.xcodeproj \
+            -project Manent.xcodeproj \
             -scheme "$SCHEME" \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             -derivedDataPath ./build/DerivedData \
@@ -308,11 +308,11 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf build/Manent.xcarchive build/export build/upload
-          cp MeetMind/Resources/Info.plist build/Release-Info.plist
+          cp Manent/Resources/Info.plist build/Release-Info.plist
           /usr/libexec/PlistBuddy -c "Set :ManentBuildCommit $SOURCE_SHA" build/Release-Info.plist 2>/dev/null || \
             /usr/libexec/PlistBuddy -c "Add :ManentBuildCommit string $SOURCE_SHA" build/Release-Info.plist
           xcodebuild archive \
-            -project MeetMind.xcodeproj \
+            -project Manent.xcodeproj \
             -scheme "$SCHEME" \
             -configuration Release \
             -destination 'generic/platform=iOS' \

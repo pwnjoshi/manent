@@ -5,8 +5,8 @@ Run with the build/device-tools virtualenv's Python (it has pymobiledevice3):
   build/device-tools/Scripts/python.exe Scripts/device_eval.py --golden golden
 
 Steps: push each golden folder (audio + labels.json) into the app's Documents/Evaluation over
-HouseArrest, launch MeetMind with --offline-evaluation (the app analyses only those folders, in
-an isolated checkpoint folder, and never touches saved meetings), wait for the MEETMIND_EVAL
+HouseArrest, launch Manent with --offline-evaluation (the app analyses only those folders, in
+an isolated checkpoint folder, and never touches saved meetings), wait for the MANENT_EVAL
 completion line, pull result.json for each meeting, then call Scripts/eval_score.py.
 
 Golden audio is private. --clean-device removes Documents/Evaluation from the phone afterwards.
@@ -30,7 +30,7 @@ import eval_score  # noqa: E402
 
 AUDIO_EXTENSIONS = (".m4a", ".wav", ".caf", ".mp3", ".aac", ".mp4")
 REMOTE_ROOT = "/Documents/Evaluation"
-MARKER = "MEETMIND_EVAL "
+MARKER = "MANENT_EVAL "
 
 
 def golden_folders(golden, only=None):
@@ -108,7 +108,7 @@ async def clean_device():
 
 
 def launch_and_wait(only, language, timeout):
-    """Launch the evaluation and stream MEETMIND_EVAL lines. Returns (ok, commit)."""
+    """Launch the evaluation and stream MANENT_EVAL lines. Returns (ok, commit)."""
     args = f"{BUNDLE} --offline-evaluation"
     if only:
         args += " --eval-only=" + ",".join(only)
@@ -143,7 +143,7 @@ def launch_and_wait(only, language, timeout):
             if line.startswith(MARKER + "completed "):
                 return " failed=0" in line, commit
             if line.startswith(MARKER + "cancelled"):
-                raise RuntimeError("Evaluation was cancelled (app left the foreground). Keep MeetMind open and rerun.")
+                raise RuntimeError("Evaluation was cancelled (app left the foreground). Keep Manent open and rerun.")
         raise RuntimeError("Timed out waiting for the evaluation. The app may still be running on the iPhone.")
     finally:
         if process.poll() is None:  # stop only the host-side stream, not the app or its data
@@ -175,8 +175,8 @@ def main(argv=None):
     try:
         app = query("apps", "query", BUNDLE).get(BUNDLE, {})
         if not app:
-            raise RuntimeError("MeetMind is not installed on the connected iPhone.")
-        print(f"MeetMind {app.get('CFBundleShortVersionString')} build {app.get('CFBundleVersion')}", flush=True)
+            raise RuntimeError("Manent is not installed on the connected iPhone.")
+        print(f"Manent {app.get('CFBundleShortVersionString')} build {app.get('CFBundleVersion')}", flush=True)
         if not args.skip_push and not args.skip_run:
             asyncio.run(push(folders))
         ok, commit = True, None

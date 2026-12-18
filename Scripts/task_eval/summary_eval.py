@@ -1,4 +1,4 @@
-"""Score MeetMind's minutes summary pass on invented fact sets with the real on-device model, on a PC.
+"""Score Manent's minutes summary pass on invented fact sets with the real on-device model, on a PC.
 
     python -X utf8 Scripts/task_eval/summary_eval.py --llama-dir <llama.cpp b12491 folder> --model <model.gguf>
     python -X utf8 Scripts/task_eval/summary_eval.py --llama-dir ... --model ... --only vendor-choice,actions-only

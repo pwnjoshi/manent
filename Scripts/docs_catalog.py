@@ -15,7 +15,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOC = os.path.join(ROOT, "docs", "ARCHITECTURE.md")
 HEADING = "## Appendix A — Complete type and function catalog"
-SOURCES = [("MeetMind", "MeetMind"), ("OfflineEngineKit/Sources/OfflineEngineKit", "OfflineEngineKit")]
+SOURCES = [("Manent", "Manent"), ("OfflineEngineKit/Sources/OfflineEngineKit", "OfflineEngineKit")]
 TYPE_PATTERN = re.compile(
     r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|fileprivate|open|final|indirect|nonisolated)\s+)*"
     r"(?:struct|class|enum|actor|protocol)\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)

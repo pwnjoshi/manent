@@ -31,7 +31,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MANIFEST = os.path.join(HERE, "..", "OfflineEngineKit", "Sources", "OfflineEngineKit", "Resources", "models.json")
 DEFAULT_IDS = ("whisper-large", "diarization", "qwen-1.7b")
-DEFAULT_BUNDLE = "com.meetmind.app"
+DEFAULT_BUNDLE = "com.manent.app"
 SUPPORT_SUBPATH = ("Library", "Application Support", "OfflineIntelligence", "Models")
 CHUNK = 1024 * 1024
 

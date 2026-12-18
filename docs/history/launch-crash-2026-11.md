@@ -44,10 +44,10 @@ granting itself is not the stack location of the reported crash.
 
 ## Build and installation
 
-The pre-existing `build/MeetMind.ipa` is stale. Its actual bundled plist lacks
+The pre-existing `build/Manent.ipa` is stale. Its actual bundled plist lacks
 `NSCalendarsFullAccessUsageDescription` and `NSRemindersFullAccessUsageDescription`
 even though the source already contained them. It is not a rebuilt deliverable.
-`python Scripts/validate_ipa.py build/MeetMind.ipa` rejects it. Always download the
+`python Scripts/validate_ipa.py build/Manent.ipa` rejects it. Always download the
 artifact for the new commit from GitHub Actions after the complete workflow passes.
 
 GitHub's generated IPA has code signing disabled. An authorized sideloading tool

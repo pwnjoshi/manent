@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement to MeetMind
+description: Suggest an improvement to Manent
 labels: [enhancement]
 body:
   - type: textarea

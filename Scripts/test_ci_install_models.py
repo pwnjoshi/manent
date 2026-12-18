@@ -166,13 +166,13 @@ class InstallTests(unittest.TestCase):
 
 class LogParsingTests(unittest.TestCase):
     LINES = [
-        "2025 noise MEETMIND_EVAL start folders=2 commit=abc1234 device=arm64",
-        "MEETMIND_EVAL env simulator=1 available_mb=2048",
-        "MEETMIND_EVAL model id=whisper-large state=ready dir=whisper-large-0123456789ab",
-        "MEETMIND_EVAL model id=diarization state=absent dir=diarization-aaaaaaaaaaaa",
-        "MEETMIND_EVAL meeting id=a state=running",
-        'MEETMIND_EVAL meeting id=a state=failed type="X.Y" message="Not enough memory, retry"',
-        "MEETMIND_EVAL completed ok=1 failed=1",
+        "2025 noise MANENT_EVAL start folders=2 commit=abc1234 device=arm64",
+        "MANENT_EVAL env simulator=1 available_mb=2048",
+        "MANENT_EVAL model id=whisper-large state=ready dir=whisper-large-0123456789ab",
+        "MANENT_EVAL model id=diarization state=absent dir=diarization-aaaaaaaaaaaa",
+        "MANENT_EVAL meeting id=a state=running",
+        'MANENT_EVAL meeting id=a state=failed type="X.Y" message="Not enough memory, retry"',
+        "MANENT_EVAL completed ok=1 failed=1",
         "unrelated line",
     ]
 
@@ -194,8 +194,8 @@ class LogParsingTests(unittest.TestCase):
         self.assertIn("qwen-1.7b", " ".join(problems))
 
     def test_zero_available_memory_on_simulator_is_not_a_problem(self):
-        lines = ["MEETMIND_EVAL env simulator=1 available_mb=0"] + [
-            f"MEETMIND_EVAL model id={m} state=ready dir={m}-x" for m in sim.REQUIRED_MODELS]
+        lines = ["MANENT_EVAL env simulator=1 available_mb=0"] + [
+            f"MANENT_EVAL model id={m} state=ready dir={m}-x" for m in sim.REQUIRED_MODELS]
         problems = sim.preflight_problems(sim.summarize_events([sim.parse_line(x) for x in lines]))
         # The model loader skips the memory reading on the simulator, so 0 is fine there.
         self.assertEqual(problems, [])
@@ -204,7 +204,7 @@ class LogParsingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "log")
             with open(path, "w", encoding="utf-8") as handle:
-                handle.write("MEETMIND_EVAL start folders=1 commit=c device=d\nMEETMIND_EVAL compl")
+                handle.write("MANENT_EVAL start folders=1 commit=c device=d\nMANENT_EVAL compl")
             follower = sim.LogFollower(path)
             self.assertEqual(len(follower.poll(echo=False)), 1)
             with open(path, "a", encoding="utf-8") as handle:

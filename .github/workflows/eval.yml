@@ -27,7 +27,7 @@ on:
   # The full-audio evaluation runs on a real iPhone with Scripts/device_eval.py.
 
 env:
-  BUNDLE_ID: com.meetmind.app
+  BUNDLE_ID: com.manent.app
 
 jobs:
   evaluate:
@@ -75,14 +75,14 @@ jobs:
           echo "Simulator: $UDID"
           xcrun simctl boot "$UDID" 2>/dev/null || true
 
-      - name: Build MeetMind for the simulator (Debug)
+      - name: Build Manent for the simulator (Debug)
         timeout-minutes: 35
         run: |
           mkdir -p build
           set -o pipefail
           xcodebuild build \
-            -project MeetMind.xcodeproj \
-            -scheme MeetMind \
+            -project Manent.xcodeproj \
+            -scheme Manent \
             -configuration Debug \
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath ./build/DerivedData \
@@ -90,7 +90,7 @@ jobs:
 
       - name: Stamp the build commit and install the app
         run: |
-          APP=build/DerivedData/Build/Products/Debug-iphonesimulator/MeetMind.app
+          APP=build/DerivedData/Build/Products/Debug-iphonesimulator/Manent.app
           test -d "$APP"
           /usr/libexec/PlistBuddy -c "Set :ManentBuildCommit ${GITHUB_SHA::7}" "$APP/Info.plist" 2>/dev/null ||
             /usr/libexec/PlistBuddy -c "Add :ManentBuildCommit string ${GITHUB_SHA::7}" "$APP/Info.plist"
@@ -152,9 +152,9 @@ jobs:
           mkdir -p build/eval-logs
           cp build/eval-work/*.log build/eval-logs/ 2>/dev/null || true
           cp build/xcodebuild-eval.log build/say-voices.txt build/eval-logs/ 2>/dev/null || true
-          find "$HOME/Library/Logs/DiagnosticReports" -name 'MeetMind*.ips' -exec cp {} build/eval-logs/ \; 2>/dev/null || true
+          find "$HOME/Library/Logs/DiagnosticReports" -name 'Manent*.ips' -exec cp {} build/eval-logs/ \; 2>/dev/null || true
           if [ -n "${UDID:-}" ]; then
-            xcrun simctl spawn "$UDID" log show --last 2h --predicate 'process == "MeetMind"' 2>&1 | tail -c 3000000 > build/eval-logs/simulator-process.log || true
+            xcrun simctl spawn "$UDID" log show --last 2h --predicate 'process == "Manent"' 2>&1 | tail -c 3000000 > build/eval-logs/simulator-process.log || true
           fi
 
       - name: Upload evaluation report

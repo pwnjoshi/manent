@@ -13,9 +13,9 @@ If you want revenue at launch: free download plus a one-time Pro unlock. Needs a
 ### One-time setup (user must do personally)
 
 - [ ] Enrol in the Apple Developer Program: 99 USD per year (about 8,900 INR). Individual enrolment takes from minutes to a few days. An organisation needs a D-U-N-S number (free, takes days to weeks).
-- [ ] In the developer portal, register the explicit App ID `com.meetmind.app` (Certificates, Identifiers & Profiles). Enable no extra capabilities (the app needs none beyond defaults; Background Modes are plist-only). If `com.meetmind.app` is taken, choose a new id and tell the engineering lead to change `PRODUCT_BUNDLE_IDENTIFIER` and the `BGTaskSchedulerPermittedIdentifiers` patterns in Info.plist.
+- [ ] In the developer portal, register the explicit App ID `com.manent.app` (Certificates, Identifiers & Profiles). Enable no extra capabilities (the app needs none beyond defaults; Background Modes are plist-only). If `com.manent.app` is taken, choose a new id and tell the engineering lead to change `PRODUCT_BUNDLE_IDENTIFIER` and the `BGTaskSchedulerPermittedIdentifiers` patterns in Info.plist.
 - [ ] Create an "Apple Distribution" certificate. Export it from Keychain Access as `.p12` with a password.
-- [ ] Create an "App Store" provisioning profile for `com.meetmind.app` using that certificate. Download the `.mobileprovision`.
+- [ ] Create an "App Store" provisioning profile for `com.manent.app` using that certificate. Download the `.mobileprovision`.
 - [ ] In App Store Connect: My Apps > New App. Platform iOS, name, primary language, bundle id, SKU (any unique string, for example `manent-ios-1`).
 - [ ] Create an App Store Connect API key (Users and Access > Integrations > App Store Connect API, role App Manager). Save the Key ID, Issuer ID and the one-time `.p8` download.
 - [ ] Add the GitHub secrets listed in `.github/workflows/release.yml`.

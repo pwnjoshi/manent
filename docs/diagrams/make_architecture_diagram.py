@@ -393,7 +393,7 @@ text(1540, 1465, "Engineering notes", fs=17, color=INK)
 text(1540, 1500,
      "• Recording is journaled in chunks and pre-analysed\n  while it runs; a crash or call keeps the audio.\n"
      "• Analysis jobs hold a lease and checkpoints, so they\n  pause and resume; iOS continues them in the\n"
-     "  background and a local notification opens the\n  meeting (meetmind:// deep link).\n"
+     "  background and a local notification opens the\n  meeting (manent:// deep link).\n"
      "• Vidur tiers: saved minutes → transcript search →\n  Apple Intelligence if available, else Qwen.\n"
      "• SwiftData schema is versioned (SchemaV1 + plan);\n  failed saves log error domain + code only.\n"
      "• All text scales with Dynamic Type; strings are\n  localizable (English source).\n"
@@ -402,7 +402,7 @@ text(1540, 1500,
 
 # title block
 el("rectangle", 2040, 1450, 380, 420, strokeColor=INK, strokeWidth=1.5)
-rows = [("Project", "Manent (repo: MeetMind)"), ("Drawing", "System architecture · high level"),
+rows = [("Project", "Manent"), ("Drawing", "System architecture · high level"),
         ("Platform", "iOS 17+ · iPhone · SwiftUI · SwiftData"), ("Engine", "OfflineEngineKit (Swift package)"),
         ("Date", "4 Dec 2026")]
 for i, (k, v) in enumerate(rows):

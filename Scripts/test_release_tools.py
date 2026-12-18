@@ -50,7 +50,7 @@ class SummaryTests(unittest.TestCase):
                 plistlib.dump({
                     "CFBundleShortVersionString": "1.2.3",
                     "CFBundleVersion": "456",
-                    "CFBundleIdentifier": "com.meetmind.app",
+                    "CFBundleIdentifier": "com.manent.app",
                     "ManentBuildCommit": "a" * 40,
                 }, destination)
             for name, value in {
@@ -66,7 +66,7 @@ class SummaryTests(unittest.TestCase):
             output = root / "summary.md"
             args = argparse.Namespace(
                 sha="a" * 40,
-                bundle_id="com.meetmind.app",
+                bundle_id="com.manent.app",
                 signing_identity="Apple Distribution: Example (TEAM)",
                 profile_uuid="00000000-0000-0000-0000-000000000000",
                 profile_expiry="2030-01-01T00:00:00Z",

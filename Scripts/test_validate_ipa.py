@@ -16,10 +16,10 @@ class SignedIPAValidationTests(unittest.TestCase):
         info.update({
             "ITSAppUsesNonExemptEncryption": False,
             "CFBundleDisplayName": "Manent",
-            "CFBundleIdentifier": "com.meetmind.app",
+            "CFBundleIdentifier": "com.manent.app",
             "LSApplicationCategoryType": "public.app-category.productivity",
             "UIBackgroundModes": ["audio", "processing"],
-            "BGTaskSchedulerPermittedIdentifiers": ["com.meetmind.app.analysis"],
+            "BGTaskSchedulerPermittedIdentifiers": ["com.manent.app.analysis"],
             "ManentBuildCommit": commit,
         })
         manifest = {
@@ -50,7 +50,7 @@ class SignedIPAValidationTests(unittest.TestCase):
             data = validate_ipa.validate(
                 ipa,
                 expected_commit="a" * 40,
-                expected_bundle_id="com.meetmind.app",
+                expected_bundle_id="com.manent.app",
                 require_signing=True,
             )
             self.assertEqual(data["ManentBuildCommit"], "a" * 40)

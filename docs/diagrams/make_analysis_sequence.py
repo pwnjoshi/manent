@@ -346,7 +346,7 @@ el("rectangle", 0, 0, W, H, strokeColor="#94a3b8", backgroundColor="#ffffff")
 image(30, 24, 52, "pipeline", C_ENG)
 text(96, 22, "Analysis flow — sequence diagram (low level)", fs=30, color=INK)
 text(98, 62, "From the processing screen to saved minutes, with model downloads, checkpoints, pause and background runs. Names are the real types and "
-     "methods in MeetMind/ and OfflineEngineKit/.", fs=14, color=MUTED)
+     "methods in Manent/ and OfflineEngineKit/.", fs=14, color=MUTED)
 
 # phase bands
 for py, title in phases:
@@ -440,7 +440,7 @@ text(850, fy + 48, "• One analysis runs at a time: each stage needs most of th
 
 tx = W - 420
 el("rectangle", tx, fy, 380, 250, strokeColor=INK, strokeWidth=1.5)
-for i, (k, v) in enumerate([("Project", "Manent (repo: MeetMind)"), ("Drawing", "Analysis flow · low level"),
+for i, (k, v) in enumerate([("Project", "Manent"), ("Drawing", "Analysis flow · low level"),
                             ("Related", "ARCH-1 · SEQ-1 recording flow")]):
     yy = fy + 14 + i * 52
     text(tx + 20, yy, k.upper(), fs=10, color=MUTED)

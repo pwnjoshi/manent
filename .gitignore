@@ -42,7 +42,6 @@ Desktop.ini
 
 # Local tool and editor state
 .agents/
-.claude/
 .kiro/
 .vscode/
 screenshots/

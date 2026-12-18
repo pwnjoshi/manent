@@ -354,7 +354,7 @@ el("rectangle", 0, 0, W, H, strokeColor="#94a3b8", backgroundColor="#ffffff")
 image(30, 24, 52, "chat", C_APP)
 text(96, 22, "Vidur flow — sequence diagram (low level)", fs=30, color=INK)
 text(98, 62, "From asking Vidur to a cited answer: routing, commands, quick answers and on-device deep answers. Names are the real types and "
-     "methods in MeetMind/ and OfflineEngineKit/.", fs=14, color=MUTED)
+     "methods in Manent/ and OfflineEngineKit/.", fs=14, color=MUTED)
 
 # phase bands
 for py, title in phases:
@@ -448,7 +448,7 @@ text(850, fy + 48, '• Saved facts answer in milliseconds; the model is used on
 
 tx = W - 420
 el("rectangle", tx, fy, 380, 250, strokeColor=INK, strokeWidth=1.5)
-for i, (k, v) in enumerate([("Project", "Manent (repo: MeetMind)"), ("Drawing", "Vidur flow · low level"),
+for i, (k, v) in enumerate([("Project", "Manent"), ("Drawing", "Vidur flow · low level"),
                             ("Related", "ARCH-1 · SEQ-2 analysis flow")]):
     yy = fy + 14 + i * 52
     text(tx + 20, yy, k.upper(), fs=10, color=MUTED)

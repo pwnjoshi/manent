@@ -2,7 +2,7 @@
 
 Source: Figma page **Manent v5 · Full flow** (frame `2615:19104`), the design the app is built from.
 Each section lists where it lives in the code, then every frame with its Figma node id, so a frame can be
-opened in Figma from its id. Paths are under `MeetMind/`.
+opened in Figma from its id. Paths are under `Manent/`.
 
 The app follows the frames' layout and type, with these deliberate differences everywhere:
 

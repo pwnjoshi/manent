@@ -1,10 +1,10 @@
-# MeetMind
+# Manent
 
-[![iOS CI](https://github.com/pwnjoshi/MeetMind/actions/workflows/build_ios.yml/badge.svg?branch=main)](https://github.com/pwnjoshi/MeetMind/actions/workflows/build_ios.yml?query=branch%3Amain)
+[![iOS CI](https://github.com/pwnjoshi/Manent/actions/workflows/build_ios.yml/badge.svg?branch=main)](https://github.com/pwnjoshi/Manent/actions/workflows/build_ios.yml?query=branch%3Amain)
 [![iOS 17+](https://img.shields.io/badge/iOS-17%2B-1d4ed8)](#requirements)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](LICENSE)
 
-MeetMind (shown on the device as **Manent**) is an iPhone meeting recorder that writes meeting minutes
+Manent is an iPhone meeting recorder that writes meeting minutes
 entirely on the device. It records a meeting, transcribes English, Hindi and mixed Hindi–English speech,
 separates the speakers, and drafts minutes with decisions and owned action items. No account, no server
 and no cloud speech service is involved: recordings, transcripts and minutes never leave the phone.
@@ -34,13 +34,13 @@ and no cloud speech service is involved: recordings, transcripts and minutes nev
 ## Build
 
 ```sh
-git clone https://github.com/pwnjoshi/MeetMind.git
-cd MeetMind
+git clone https://github.com/pwnjoshi/Manent.git
+cd Manent
 bash Scripts/prepare_llama.sh   # downloads and checksums the llama.cpp runtime
-open MeetMind.xcodeproj
+open Manent.xcodeproj
 ```
 
-Select the **MeetMind** scheme and an iOS 17+ simulator or a signed iPhone, then build (⌘B) and run the
+Select the **Manent** scheme and an iOS 17+ simulator or a signed iPhone, then build (⌘B) and run the
 tests (⌘U). See [docs/TESTING.md](docs/TESTING.md) for command-line builds, CI and the test data rule.
 
 Every push to `main` builds the app in GitHub Actions and uploads an **unsigned** IPA. To install it on
@@ -70,8 +70,8 @@ Please don't attach real recordings or transcripts to issues. Use invented sampl
 ## Repository layout
 
 ```
-MeetMind/            SwiftUI app: App, Models, Services, ViewModels, Views, DesignSystem, Resources
-MeetMindTests/       XCTest unit and integration tests for the app
+Manent/            SwiftUI app: App, Models, Services, ViewModels, Views, DesignSystem, Resources
+ManentTests/       XCTest unit and integration tests for the app
 OfflineEngineKit/    Swift package: speech, speakers, local language model, minutes and Vidur engines
 Scripts/             Build, project, release and evaluation tools
 docs/                Architecture, testing, evaluation, privacy and App Store material
@@ -81,12 +81,12 @@ docs/                Architecture, testing, evaluation, privacy and App Store ma
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 - Report security issues privately as described in [SECURITY.md](SECURITY.md).
-- Ask questions in [Discussions](https://github.com/pwnjoshi/MeetMind/discussions) and report bugs as
-  [issues](https://github.com/pwnjoshi/MeetMind/issues/new/choose).
+- Ask questions in [Discussions](https://github.com/pwnjoshi/Manent/discussions) and report bugs as
+  [issues](https://github.com/pwnjoshi/Manent/issues/new/choose).
 
 ## License
 
-MeetMind is released under the [MIT License](LICENSE). The bundled and downloaded third-party
+Manent is released under the [MIT License](LICENSE). The bundled and downloaded third-party
 components (WhisperKit, FluidAudio, llama.cpp, Whisper, Qwen3 and the speaker-separation models) keep
 their own licenses, listed in
 [OfflineEngineKit/Sources/OfflineEngineKit/Resources/notices.txt](OfflineEngineKit/Sources/OfflineEngineKit/Resources/notices.txt).

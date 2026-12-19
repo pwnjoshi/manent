@@ -145,16 +145,49 @@ final class MeetingLifecycleReviewTests: XCTestCase {
     func testVidurMeetingHistoryLoadsFromPersistedPreferences() throws {
         let suiteName = "VidurStageCHistory.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let historyFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("VidurStageCHistory-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("VidurHistory.json")
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: historyFile.deletingLastPathComponent())
+        }
         let meetingID = UUID()
 
-        VidurPreferences(defaults: defaults).record(
+        VidurPreferences(defaults: defaults, historyFileURL: historyFile).record(
             VidurHistoryEntry(meetingID: meetingID, question: "What changed?", answer: "The date changed.", askedAt: now)
         )
 
-        let reloaded = VidurPreferences(defaults: defaults)
+        let reloaded = VidurPreferences(defaults: defaults, historyFileURL: historyFile)
         XCTAssertEqual(reloaded.history(for: meetingID).map(\.question), ["What changed?"])
         XCTAssertEqual(reloaded.history(for: UUID()), [])
+        XCTAssertNil(defaults.data(forKey: PersistenceKeys.vidurHistory), "history is not kept in settings")
+    }
+
+    func testVidurHistorySavedInSettingsMovesToAFileKeptOutOfBackups() throws {
+        let suiteName = "VidurHistoryMove.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let historyFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("VidurHistoryMove-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("VidurHistory.json")
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: historyFile.deletingLastPathComponent())
+        }
+        let meetingID = UUID()
+        let saved = [VidurHistoryEntry(meetingID: meetingID, question: "Who brings the seed trays?",
+                                       answer: "Ravi brings them.", askedAt: now)]
+        defaults.set(try JSONEncoder().encode(saved), forKey: PersistenceKeys.vidurHistory)
+
+        let moved = VidurPreferences(defaults: defaults, historyFileURL: historyFile)
+
+        XCTAssertEqual(moved.history(for: meetingID).map(\.question), ["Who brings the seed trays?"])
+        XCTAssertNil(defaults.data(forKey: PersistenceKeys.vidurHistory))
+        let values = try historyFile.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(values.isExcludedFromBackup, true)
+
+        moved.clearHistory()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: historyFile.path))
     }
 
     private func snapshot(source: MinutesSourceKind, agenda: String, attendance: [String], decisions: [String],

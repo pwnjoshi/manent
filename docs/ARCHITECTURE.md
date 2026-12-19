@@ -451,7 +451,7 @@ flowchart TD
 
 ## Appendix A — Complete type and function catalog
 
-Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift files, 2789 `func` declarations (app target + OfflineEngineKit; tests excluded). Each line lists the file, its line count, the types it declares, and every function name it declares (overloads shown once). Regenerate rather than hand-edit.
+Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 424 Swift files, 2799 `func` declarations (app target + OfflineEngineKit; tests excluded). Each line lists the file, its line count, the types it declares, and every function name it declares (overloads shown once). Regenerate rather than hand-edit.
 
 ### `Manent/App/` — 9 files, 33 functions
 
@@ -584,7 +584,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
 - **OfflineAnalysisBackgroundScheduler.swift** (276 lines) · types: `OfflineAnalysisBackgroundScheduler`
   functions: `useApplicationContainer`, `stage`, `isRunning`, `status`, `scheduleInitialSetup`, `register`, `schedule`, `remove`, `submit`, `queuedJobsRequireNetwork`, `handle`, `legacyMeetingIDs`, `importLegacyQueueIfNeeded`, `persistSchedulerFailure`, `refreshCache`, `postCompletionNotification`
 
-### `Manent/Services/Calendar/` — 8 files, 46 functions
+### `Manent/Services/Calendar/` — 8 files, 49 functions
 
 - **AppleCalendarService.swift** (109 lines) · types: `CalendarAccess`, `CalendarServiceError`, `CalendarServicing`, `AppleCalendarService`
   functions: `requestFullAccess`, `upsertEvent`
@@ -592,8 +592,8 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
   functions: `isRecorded`, `date`, `series`, `stamp`, `apply`, `previousRecorded`, `candidates`, `isSimilarTitle`, `normalizedTitle`, `isSimilar`, `significantWords`, `dayMonth`, `pillText`
 - **MeetingOccurrenceScheduler.swift** (96 lines) · types: `MeetingOccurrenceScheduler`
   functions: `scheduleNext`, `insertOccurrence`, `generateDueOccurrences`
-- **MeetingPrepStore.swift** (101 lines) · types: `MeetingPrepRecord`, `MeetingPrepStore`
-  functions: `record`, `recurrence`, `coordinatorID`, `update`, `remove`, `eraseAll`, `repeatSummary`, `persist`
+- **MeetingPrepStore.swift** (154 lines) · types: `MeetingPrepRecord`, `MeetingPrepStore`
+  functions: `defaultFileURL`, `loadIfNeeded`, `record`, `recurrence`, `coordinatorID`, `update`, `remove`, `eraseAll`, `repeatSummary`, `persist`, `write`
 - **MeetingRecurrence.swift** (85 lines) · types: `MeetingRecurrence`, `Unit`
   functions: `title`, `nextOccurrence`, `step`
 - **MeetingRepeatEditing.swift** (47 lines) · types: `MeetingRepeatEditing`
@@ -707,7 +707,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
 - **SystemPermissionsService.swift** (150 lines) · types: `SystemPermissionsService`
   functions: `status`, `requestPermission`, `requestAllPermissions`
 
-### `Manent/Services/Persistence/` — 5 files, 28 functions
+### `Manent/Services/Persistence/` — 6 files, 31 functions
 
 - **DeletionCoordinator.swift** (502 lines) · types: `DeletionFailure`, `DeletionCoordinatorError`, `DeletionCoordinator`, `Report`, `Journal`, `Operation`
   functions: `deleteMeeting`, `eraseAll`, `resumePendingDeletionIfNeeded`, `makeJournal`, `execute`, `attempt`, `deleteMeetings`, `deleteAllSwiftData`, `verify`, `write`, `enumeratedLoosePrivateFiles`, `regularFiles`, `isOwned`, `uniqueOwned`, `unique`, `deduplicated`
@@ -717,10 +717,12 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
   functions: `saveLogged`, `saveUserEdit`, `saveFailed`
 - **ProtectedJSONFile.swift** (28 lines) · types: `ProtectedJSONFile`
   functions: `write`
+- **SettingsMigratedFile.swift** (37 lines) · types: `SettingsMigratedFile`, `Contents`
+  functions: `read`, `finishMove`, `remove`
 - **UserContentInventory.swift** (107 lines) · types: `SidecarStoreError`, `MeetingSidecarStore`, `UserContentInventory`
   functions: `remove`, `eraseAll`, `live`, `meetingDirectories`, `meetingFiles`
 
-### `Manent/Services/Preferences/` — 7 files, 25 functions
+### `Manent/Services/Preferences/` — 7 files, 29 functions
 
 - **HindiScriptPreference.swift** (48 lines) · types: `HindiScriptStyle`, `HindiScriptPreference`
   functions: `current`, `set`, `display`
@@ -732,8 +734,8 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
   functions: `shouldAsk`, `setSkip`, `key`
 - **SignatureStore.swift** (47 lines) · types: `SignatureStore`
   functions: `load`, `save`, `remove`, `eraseAll`
-- **VidurPreferences.swift** (145 lines) · types: `VidurAnswerLength`, `VidurSearchScope`, `VidurHistoryEntry`, `VidurPreferences`, `Key`
-  functions: `record`, `history`, `clearHistory`, `remove`, `eraseAll`, `persistHistory`
+- **VidurPreferences.swift** (197 lines) · types: `VidurAnswerLength`, `VidurSearchScope`, `VidurHistoryEntry`, `VidurPreferences`, `Key`
+  functions: `defaultHistoryURL`, `loadHistoryIfNeeded`, `record`, `history`, `clearHistory`, `remove`, `eraseAll`, `persistHistory`, `writeHistory`, `removeHistoryFiles`
 - **VoiceMemoryPreferences.swift** (30 lines) · types: `VoiceMemoryPreferences`, `State`
   functions: `state`, `set`, `isOn`
 

@@ -182,9 +182,11 @@ final class DataLifecycleTests: XCTestCase {
         let records = MeetingRecordStore(fileURL: support.appendingPathComponent("MeetingRecords.json"))
         let responses = TaskResponseStore(fileURL: support.appendingPathComponent("Manent/TaskResponses.json"))
         let studio = MinutesStudioStore(directory: support.appendingPathComponent("MinutesStudio"))
-        let prep = MeetingPrepStore(defaults: defaults)
+        let prep = MeetingPrepStore(fileURL: support.appendingPathComponent("Manent/MeetingPreparation.json"),
+                                    legacyDefaults: defaults)
         let approvals = MinutesApprovalStore(fileURL: support.appendingPathComponent("Manent/MinutesApprovals.json"))
-        let vidur = VidurPreferences(defaults: defaults)
+        let vidur = VidurPreferences(defaults: defaults,
+                                     historyFileURL: support.appendingPathComponent("Manent/VidurHistory.json"))
         let jobs = AnalysisJobStore(fileURL: support.appendingPathComponent("OfflineIntelligence/AnalysisJobs/jobs-v1.json"))
         let base = (container, inventory, records, responses, studio, prep, approvals, vidur, jobs)
         let coordinator = DeletionCoordinator(context: container.mainContext, inventory: inventory, defaults: defaults,

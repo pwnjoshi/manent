@@ -135,9 +135,11 @@ final class MoMTests: XCTestCase {
             meetingRecords: MeetingRecordStore(fileURL: support.appendingPathComponent("MeetingRecords.json")),
             taskResponses: TaskResponseStore(fileURL: support.appendingPathComponent("Manent/TaskResponses.json")),
             minutesStudio: MinutesStudioStore(directory: support.appendingPathComponent("MinutesStudio")),
-            meetingPrep: MeetingPrepStore(defaults: defaults),
+            meetingPrep: MeetingPrepStore(fileURL: support.appendingPathComponent("Manent/MeetingPreparation.json"),
+                                          legacyDefaults: defaults),
             approvals: MinutesApprovalStore(fileURL: support.appendingPathComponent("Manent/MinutesApprovals.json")),
-            vidur: VidurPreferences(defaults: defaults),
+            vidur: VidurPreferences(defaults: defaults,
+                                    historyFileURL: support.appendingPathComponent("Manent/VidurHistory.json")),
             jobs: AnalysisJobStore(fileURL: support.appendingPathComponent("OfflineIntelligence/AnalysisJobs/jobs-v1.json")),
             momSidecars: mom, clearsSystemNotifications: false, clearsLiveAnalysisPipeline: false)
 

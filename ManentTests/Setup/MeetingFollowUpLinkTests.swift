@@ -18,7 +18,7 @@ final class MeetingFollowUpLinkTests: XCTestCase {
         context = ModelContext(container)
         suiteName = "MeetingFollowUpLinkTests-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)
-        store = MeetingPrepStore(defaults: defaults, key: "prep")
+        store = MeetingPrepStore(fileURL: nil, legacyDefaults: defaults, legacyKey: "prep")
     }
 
     override func tearDown() async throws {

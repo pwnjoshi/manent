@@ -24,6 +24,7 @@ final class MeetingPreparationTests: XCTestCase {
     private var defaults: UserDefaults!
     private var suiteName: String!
     private var store: MeetingPrepStore!
+    private var prepFile: URL!
     private var container: ModelContainer!
     private var calendar: Calendar!
 
@@ -31,7 +32,10 @@ final class MeetingPreparationTests: XCTestCase {
         try await super.setUp()
         suiteName = "MeetingPreparationTests-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)
-        store = MeetingPrepStore(defaults: defaults, key: "prep")
+        prepFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MeetingPreparationTests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("MeetingPreparation.json")
+        store = makeStore()
         container = try ModelContainerFactory.createInMemoryContainer()
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
@@ -40,7 +44,12 @@ final class MeetingPreparationTests: XCTestCase {
 
     override func tearDown() async throws {
         defaults.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: prepFile.deletingLastPathComponent())
         try await super.tearDown()
+    }
+
+    private func makeStore() -> MeetingPrepStore {
+        MeetingPrepStore(fileURL: prepFile, legacyDefaults: defaults, legacyKey: "prep")
     }
 
     private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 17, _ min: Int = 30) -> Date {
@@ -92,7 +101,7 @@ final class MeetingPreparationTests: XCTestCase {
             $0.recurrence = .weekly
             $0.coordinatorID = coordinator
         }
-        let reloaded = MeetingPrepStore(defaults: defaults, key: "prep")
+        let reloaded = makeStore()
         XCTAssertEqual(reloaded.recurrence(for: id), .weekly)
         XCTAssertEqual(reloaded.coordinatorID(for: id), coordinator)
         XCTAssertEqual(reloaded.repeatSummary(for: id), "Repeats weekly")
@@ -101,7 +110,32 @@ final class MeetingPreparationTests: XCTestCase {
             $0.coordinatorID = nil
         }
         XCTAssertTrue(reloaded.repeatingMeetingIDs.isEmpty)
-        XCTAssertNil(MeetingPrepStore(defaults: defaults, key: "prep").repeatSummary(for: id))
+        XCTAssertNil(makeStore().repeatSummary(for: id))
+    }
+
+    func testRecordsSavedInSettingsMoveToAFileKeptOutOfBackups() throws {
+        let id = UUID()
+        let saved = [id.uuidString: MeetingPrepRecord(recurrence: .weekly, calendarEventID: "event-garden-club")]
+        defaults.set(try JSONEncoder().encode(saved), forKey: "prep")
+
+        let moved = makeStore()
+
+        XCTAssertEqual(moved.recurrence(for: id), .weekly)
+        XCTAssertNil(defaults.data(forKey: "prep"), "the settings copy is dropped once the file holds it")
+        let values = try prepFile.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(values.isExcludedFromBackup, true)
+        XCTAssertEqual(makeStore().record(for: id).calendarEventID, "event-garden-club")
+    }
+
+    func testEraseAllRemovesTheFileAndAnyLeftoverSettingsCopy() {
+        store.update(UUID()) { $0.recurrence = .weekly }
+        defaults.set(Data("[]".utf8), forKey: "prep")
+
+        store.eraseAll()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: prepFile.path))
+        XCTAssertNil(defaults.data(forKey: "prep"))
+        XCTAssertTrue(makeStore().isEmpty)
     }
 
     func testSavingRepeatingMeetingCreatesNextOccurrenceOnce() throws {

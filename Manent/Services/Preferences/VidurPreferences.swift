@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 
 /// How much text Vidur should produce for an answer.
 public enum VidurAnswerLength: String, CaseIterable, Codable, Sendable, Identifiable {
@@ -54,6 +55,9 @@ public struct VidurHistoryEntry: Codable, Sendable, Identifiable, Equatable {
 
 /// Vidur preferences shared by Settings and every Vidur surface.
 /// The selected local model stays owned by the existing offline model settings.
+///
+/// The choices live in UserDefaults. The question history is meeting content, so it lives in a file kept out of
+/// device backups like the meetings themselves; the first load after the update moves it out of UserDefaults.
 @MainActor
 @Observable
 public final class VidurPreferences {
@@ -68,7 +72,11 @@ public final class VidurPreferences {
     }
 
     private let defaults: UserDefaults
-    private var loadFailure: String?
+    @ObservationIgnored private let historyFileURL: URL?
+    @ObservationIgnored private var loadFailure: String?
+    /// False while the history file exists but cannot be read yet; changes wait until it has been read.
+    @ObservationIgnored private var historyLoaded = false
+    @ObservationIgnored private let logger = Logger(subsystem: AppLog.subsystem, category: "VidurHistory")
     public var answerLength: VidurAnswerLength {
         didSet { defaults.set(answerLength.rawValue, forKey: Key.answerLength) }
     }
@@ -78,10 +86,16 @@ public final class VidurPreferences {
     public var showsSources: Bool {
         didSet { defaults.set(showsSources, forKey: Key.showSources) }
     }
-    public private(set) var history: [VidurHistoryEntry]
+    public private(set) var history: [VidurHistoryEntry] = []
 
-    public init(defaults: UserDefaults = .standard) {
+    nonisolated public static func defaultHistoryURL() -> URL? {
+        URL.applicationSupportDirectory.appendingPathComponent("Manent/VidurHistory.json")
+    }
+
+    /// Pass `historyFileURL: nil` to keep the history in memory only (tests).
+    public init(defaults: UserDefaults = .standard, historyFileURL: URL? = VidurPreferences.defaultHistoryURL()) {
         self.defaults = defaults
+        self.historyFileURL = historyFileURL
         // Voice mode was removed. Drop its two old switches so no stale setting stays behind.
         for legacyKey in PersistenceKeys.legacyVidurKeys {
             defaults.removeObject(forKey: legacyKey)
@@ -89,33 +103,58 @@ public final class VidurPreferences {
         answerLength = defaults.string(forKey: Key.answerLength).flatMap(VidurAnswerLength.init) ?? .standard
         searchScope = defaults.string(forKey: Key.searchScope).flatMap(VidurSearchScope.init) ?? .thisMeeting
         showsSources = defaults.object(forKey: Key.showSources) as? Bool ?? true
-        if let data = defaults.data(forKey: Key.history) {
+        loadHistoryIfNeeded()
+    }
+
+    private func loadHistoryIfNeeded() {
+        guard !historyLoaded else { return }
+        switch SettingsMigratedFile.read(historyFileURL, legacyDefaults: defaults, legacyKey: Key.history) {
+        case .unreadable:
+            return
+        case .empty:
+            historyLoaded = true
+        case .found(let data, let fromSettings):
+            historyLoaded = true
             do { history = try JSONDecoder().decode([VidurHistoryEntry].self, from: data) }
             catch {
                 history = []
                 loadFailure = error.localizedDescription
+                return
             }
-        } else {
-            history = []
+            guard fromSettings, historyFileURL != nil else { return }
+            do {
+                try writeHistory()
+                SettingsMigratedFile.finishMove(legacyDefaults: defaults, legacyKey: Key.history)
+            } catch {
+                // The settings copy stays and the move is tried again on the next launch.
+                logger.error("Could not move Vidur history out of settings yet")
+            }
         }
     }
 
     public func record(_ entry: VidurHistoryEntry) {
+        loadHistoryIfNeeded()
+        guard historyLoaded else { return }
         history.insert(entry, at: 0)
         if history.count > 200 { history.removeLast(history.count - 200) }
         persistHistory()
     }
 
     public func history(for meetingID: UUID) -> [VidurHistoryEntry] {
-        history.filter { $0.meetingID == meetingID }
+        loadHistoryIfNeeded()
+        return history.filter { $0.meetingID == meetingID }
     }
 
     public func clearHistory() {
         history = []
-        defaults.removeObject(forKey: Key.history)
+        loadFailure = nil
+        historyLoaded = true
+        removeHistoryFiles()
     }
 
     public func remove(meetingID: UUID) throws {
+        loadHistoryIfNeeded()
+        guard historyLoaded else { throw SidecarStoreError.unavailable("Vidur history") }
         if loadFailure != nil { throw SidecarStoreError.corrupt("Vidur history") }
         history.removeAll { $0.meetingID == meetingID }
         persistHistory()
@@ -129,17 +168,30 @@ public final class VidurPreferences {
         answerLength = .standard
         searchScope = .thisMeeting
         showsSources = true
-        defaults.removeObject(forKey: Key.history)
+        historyLoaded = true
+        removeHistoryFiles()
         defaults.removeObject(forKey: Key.answerLength)
         defaults.removeObject(forKey: Key.searchScope)
         defaults.removeObject(forKey: Key.showSources)
     }
 
-    public var isEmpty: Bool { history.isEmpty }
+    /// False while the history file exists but has not been read yet.
+    public var isEmpty: Bool {
+        loadHistoryIfNeeded()
+        return historyLoaded && history.isEmpty
+    }
 
     private func persistHistory() {
-        if let data = try? JSONEncoder().encode(history) {
-            defaults.set(data, forKey: Key.history)
-        }
+        do { try writeHistory() } catch { logger.error("Could not save Vidur history") }
+    }
+
+    private func writeHistory() throws {
+        guard let historyFileURL else { return }
+        try ProtectedJSONFile.write(history, to: historyFileURL, excludedFromBackup: true)
+    }
+
+    private func removeHistoryFiles() {
+        do { try SettingsMigratedFile.remove(historyFileURL) } catch { logger.error("Could not delete Vidur history") }
+        defaults.removeObject(forKey: Key.history)
     }
 }

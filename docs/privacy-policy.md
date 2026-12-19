@@ -27,7 +27,7 @@ Manent stores the following in its private app storage on your iPhone:
 - Questions you ask Vidur and its answers.
 - App settings and the downloaded AI models.
 
-This data is not uploaded by Manent. Manent has no iCloud sync. Manent keeps your meetings, recordings, transcripts, minutes and the files that belong to them out of iCloud and computer backups. Your settings, saved templates, letterheads and signature, and planning details such as a meeting's agenda, may be included in Apple's backup according to your device settings.
+This data is not uploaded by Manent. Manent has no iCloud sync. Manent keeps your meetings, recordings, transcripts, minutes, planning details such as a meeting's repeat schedule and linked calendar event, your Ask AI questions and answers, and the other files that belong to meetings out of iCloud and computer backups. Your settings, saved templates, letterheads and signature may be included in Apple's backup according to your device settings.
 
 ## How your meetings are processed
 

@@ -657,7 +657,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
   functions: `image`, `render`, `drawText`, `writeTemporaryPDF`
 - **MinutesStudioModels.swift** (385 lines) · types: `MinutesMeetingType`, `MinutesFormat`, `MinutesSection`, `MinutesAttendanceStatus`, `MinutesBuiltInTemplate`, `MinutesBuiltInLetterhead`, `MinutesStudioConfig`, `MinutesCustomTemplate`, `Kind`, `MinutesCustomLetterhead`, `MinutesStudioLibrary`, `MinutesStudioConfigFile`
   functions: `preferred`, `standard`, `isEnabled`, `setEnabled`, `applyTemplate`
-- **MinutesStudioStore.swift** (316 lines) · types: `MinutesStudioError`, `MinutesStudioStore`
+- **MinutesStudioStore.swift** (319 lines) · types: `MinutesStudioError`, `MinutesStudioStore`
   functions: `templateFileURL`, `letterheadFileURL`, `config`, `save`, `remove`, `eraseAll`, `template`, `letterhead`, `templateName`, `letterheadName`, `saveCurrentSetup`, `importTemplatePDF`, `deleteTemplate`, `addLetterhead`, `deleteLetterhead`, `cleanName`, `copyIn`, `appendAndPersist`, `persistLibrary`, `persistConfigs`, `persist`, `readThrowing`, `writeThrowing`
 
 ### `Manent/Services/MoM/` — 10 files, 43 functions
@@ -715,7 +715,7 @@ Generated from the source by `Scripts/docs_catalog.py` on 2026-12-19: 423 Swift 
   functions: `createInMemoryContainer`, `createProductionContainer`
 - **ModelContextSaving.swift** (45 lines) · types: `PersistenceLog`, `UserEditSaveFailure`
   functions: `saveLogged`, `saveUserEdit`, `saveFailed`
-- **ProtectedJSONFile.swift** (16 lines) · types: `ProtectedJSONFile`
+- **ProtectedJSONFile.swift** (28 lines) · types: `ProtectedJSONFile`
   functions: `write`
 - **UserContentInventory.swift** (107 lines) · types: `SidecarStoreError`, `MeetingSidecarStore`, `UserContentInventory`
   functions: `remove`, `eraseAll`, `live`, `meetingDirectories`, `meetingFiles`

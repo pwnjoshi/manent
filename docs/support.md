@@ -46,7 +46,7 @@ Settings (Profile) > Delete All Data. Or delete the app.
 No. The developer never receives your data.
 
 **How do I move to a new iPhone?**
-Use Export All Minutes before you switch. A device-to-device iOS transfer or backup may also carry app data, but it is not guaranteed to include downloaded models, which you can download again.
+Use Export All Minutes before you switch. Manent keeps meetings, recordings and minutes out of device backups, so an iCloud or computer backup, or a transfer to a new iPhone, may not bring them across. Settings and saved templates can come across; downloaded models do not, and you can download them again.
 
 ## Privacy and licences
 

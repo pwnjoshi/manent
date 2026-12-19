@@ -207,7 +207,7 @@ public final class MinutesApprovalStore {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
-        try ProtectedJSONFile.write(recordsByMeeting, to: fileURL, encoder: encoder)
+        try ProtectedJSONFile.write(recordsByMeeting, to: fileURL, encoder: encoder, excludedFromBackup: true)
         lastSaveError = nil
     }
 }

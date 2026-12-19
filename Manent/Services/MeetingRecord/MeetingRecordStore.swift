@@ -233,6 +233,6 @@ public final class MeetingRecordStore {
 
     private func persist() throws {
         guard let fileURL else { return }
-        try ProtectedJSONFile.write(records, to: fileURL)
+        try ProtectedJSONFile.write(records, to: fileURL, excludedFromBackup: true)
     }
 }

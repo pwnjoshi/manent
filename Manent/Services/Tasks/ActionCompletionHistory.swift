@@ -107,7 +107,7 @@ public final class ActionCompletionHistory {
 
     private func persist() throws {
         guard let fileURL else { return }
-        try ProtectedJSONFile.write(events, to: fileURL)
+        try ProtectedJSONFile.write(events, to: fileURL, excludedFromBackup: true)
     }
 }
 

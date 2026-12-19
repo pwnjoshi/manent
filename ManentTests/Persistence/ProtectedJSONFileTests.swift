@@ -59,4 +59,19 @@ final class ProtectedJSONFileTests: XCTestCase {
 
         XCTAssertEqual(try Data(contentsOf: url), saved)
     }
+
+    /// Meeting side files stay out of backups after every write, because an atomic write replaces the file.
+    func testMeetingFilesStayExcludedFromBackupAcrossRewrites() throws {
+        let meetingFile = root.appendingPathComponent("records/meeting-notes.json")
+        let userFile = root.appendingPathComponent("records/library.json")
+
+        try ProtectedJSONFile.write(["first": "Water the seedlings"], to: meetingFile, excludedFromBackup: true)
+        try ProtectedJSONFile.write(["second": "Label the trays"], to: meetingFile, excludedFromBackup: true)
+        try ProtectedJSONFile.write(["template": "Garden club"], to: userFile)
+
+        let meetingValues = try meetingFile.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(meetingValues.isExcludedFromBackup, true)
+        let userValues = try userFile.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(userValues.isExcludedFromBackup, false)
+    }
 }

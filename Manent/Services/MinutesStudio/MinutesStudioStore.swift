@@ -103,7 +103,7 @@ final class MinutesStudioStore {
         if loadFailure != nil { throw SidecarStoreError.corrupt("Minutes Studio") }
         let previous = configFile
         configFile.configs.removeValue(forKey: meetingID.uuidString)
-        do { try Self.writeThrowing(configFile, to: directory.appendingPathComponent("configs.json")) }
+        do { try Self.writeThrowing(configFile, to: directory.appendingPathComponent("configs.json"), excludedFromBackup: true) }
         catch {
             configFile = previous
             throw error
@@ -290,27 +290,30 @@ final class MinutesStudioStore {
         }
     }
 
+    /// Saved templates and letterheads belong to the user, not to a meeting, so they stay in backups.
     private func persistLibrary() throws {
-        try persist(library, to: directory.appendingPathComponent("library.json"))
+        try persist(library, to: directory.appendingPathComponent("library.json"), excludedFromBackup: false)
     }
 
+    /// Per-meeting layout choices are meeting data, kept out of backups like the meetings themselves.
     private func persistConfigs() throws {
-        try persist(configFile, to: directory.appendingPathComponent("configs.json"))
+        try persist(configFile, to: directory.appendingPathComponent("configs.json"), excludedFromBackup: true)
     }
 
     /// Refuses to write over files that could not be read at launch, which would replace them with empty ones.
-    private func persist<T: Encodable>(_ value: T, to url: URL) throws {
+    private func persist<T: Encodable>(_ value: T, to url: URL, excludedFromBackup: Bool) throws {
         if loadFailure != nil { throw SidecarStoreError.corrupt("Minutes Studio") }
-        do { try Self.writeThrowing(value, to: url) } catch { throw MinutesStudioError.storageFailed }
+        do { try Self.writeThrowing(value, to: url, excludedFromBackup: excludedFromBackup) }
+        catch { throw MinutesStudioError.storageFailed }
     }
 
     private static func readThrowing<T: Decodable>(_ type: T.Type, from url: URL) throws -> T {
         try JSONDecoder().decode(T.self, from: Data(contentsOf: url))
     }
 
-    private static func writeThrowing<T: Encodable>(_ value: T, to url: URL) throws {
+    private static func writeThrowing<T: Encodable>(_ value: T, to url: URL, excludedFromBackup: Bool) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        try ProtectedJSONFile.write(value, to: url, encoder: encoder)
+        try ProtectedJSONFile.write(value, to: url, encoder: encoder, excludedFromBackup: excludedFromBackup)
     }
 }
